@@ -3,13 +3,13 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTimelineStore } from '@/store/useTimelineStore';
 
-const STEPS: ReadonlyArray<{ emoji: string; title: string; text: string }> = [
-  { emoji: '🕰️', title: 'Pick the years', text: 'Drag the two round handles at the bottom to choose which years to explore.' },
-  { emoji: '👆', title: 'Tap a bubble', text: 'Tap any picture bubble on the map to hear its story and see the state light up.' },
-  { emoji: '🎬', title: 'Take the tour', text: 'Press Cinematic Tour for a talking trip through India\'s history.' },
+const STEPS: ReadonlyArray<{ title: string; text: string }> = [
+  { title: 'Pick the years', text: 'Drag the two handles on the timeline at the bottom to choose which years to explore.' },
+  { title: 'Tap a marker', text: 'Tap any shape on the map to hear its story and see where it happened.' },
+  { title: 'Take the tour', text: "Press Cinematic Tour for a spoken trip through India's history." },
 ];
 
-/** Friendly first-visit guide for young explorers. */
+/** Short first-visit guide for young explorers. */
 export default function WelcomeCard() {
   const showWelcome = useTimelineStore((s) => s.showWelcome);
   const dismissWelcome = useTimelineStore((s) => s.dismissWelcome);
@@ -21,31 +21,25 @@ export default function WelcomeCard() {
           key="welcome"
           role="dialog"
           aria-label="Welcome to GeoTimeline"
-          initial={{ opacity: 0, scale: 0.9, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 10 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-          className="absolute left-1/2 top-1/2 z-40 w-[min(30rem,92vw)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-slate-600/60 bg-slate-900 p-6 shadow-2xl shadow-black/50"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          className="absolute left-1/2 top-1/2 z-40 max-h-[90dvh] w-[min(30rem,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-rule bg-paper-raised p-6 shadow-[0_12px_48px_rgb(28_25_21/0.18)] md:p-8"
         >
-          <div className="mb-3 flex justify-center">
-            <span className="rounded-xl bg-white px-3 py-1.5 shadow-md">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="GeoTimeline" className="h-20 w-auto" />
-            </span>
-          </div>
-          <h2 className="text-2xl font-extrabold text-white">
-            Welcome, time traveller! <span aria-hidden="true">🚀</span>
-          </h2>
-          <p className="mt-1 text-sm text-slate-300">Explore what happened in India and the world, 1900 to 1999.</p>
-          <ol className="mt-4 space-y-3">
-            {STEPS.map((s) => (
-              <li key={s.title} className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-2xl" aria-hidden="true">
-                  {s.emoji}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="GeoTimeline" className="mx-auto h-16 w-auto" />
+          <p className="kicker mt-5 text-ink-faint">India and the world, 1900 to 1999</p>
+          <h2 className="mt-1 font-serif text-3xl font-semibold leading-tight text-ink">Welcome, time traveller</h2>
+          <ol className="mt-5 divide-y divide-rule border-y border-rule">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex items-baseline gap-4 py-3">
+                <span className="tnum w-5 shrink-0 font-serif text-2xl text-accent" aria-hidden="true">
+                  {i + 1}
                 </span>
                 <span>
-                  <span className="block text-base font-bold text-white">{s.title}</span>
-                  <span className="block text-sm text-slate-300">{s.text}</span>
+                  <span className="block font-semibold text-ink">{s.title}</span>
+                  <span className="mt-0.5 block text-sm leading-6 text-ink-muted">{s.text}</span>
                 </span>
               </li>
             ))}
@@ -54,9 +48,9 @@ export default function WelcomeCard() {
             type="button"
             onClick={dismissWelcome}
             autoFocus
-            className="mt-5 w-full rounded-full bg-cyan-400 px-6 py-3 text-lg font-bold text-slate-900 transition-colors hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-200 active:bg-cyan-500"
+            className="mt-6 min-h-12 w-full rounded-md border border-ink bg-ink px-6 text-base font-semibold text-paper-raised transition-colors duration-150 hover:bg-ink/90"
           >
-            {"Let's explore!"}
+            {"Let's explore"}
           </button>
         </motion.div>
       )}

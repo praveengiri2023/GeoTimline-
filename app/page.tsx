@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import EventDrawer from '@/components/UI/EventDrawer';
 import EventList from '@/components/UI/EventList';
 import StoryMode from '@/components/UI/StoryMode';
@@ -108,7 +109,9 @@ export default function Page() {
   );
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-[#0b0f19]">
+    // reducedMotion="user": Framer Motion skips movement when the OS asks for reduced motion.
+    <MotionConfig reducedMotion="user">
+    <main className="relative h-screen w-screen overflow-hidden bg-paper">
       {/* The map gets its own stacking context so Leaflet's internal
           z-indexes can never rise above the HUD layers. */}
       <div className="absolute inset-0 isolate z-0">
@@ -133,18 +136,18 @@ export default function Page() {
       {(status === 'error' || status === 'stale') && (
         <div
           role="alert"
-          className="absolute left-1/2 top-1/2 z-[45] max-h-[80vh] w-[min(30rem,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-red-400/40 bg-slate-900/95 p-5 shadow-2xl backdrop-blur-md"
+          className="absolute left-1/2 top-1/2 z-[45] max-h-[80vh] w-[min(30rem,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-rule border-t-4 border-t-accent bg-paper-raised p-6 shadow-[0_12px_48px_rgb(28_25_21/0.18)]"
         >
-          <p className="text-base font-semibold text-red-200">
+          <p className="font-serif text-xl font-semibold text-ink">
             {status === 'error' ? 'Could not load events' : 'Your data files are outdated'}
           </p>
-          <p className="mt-1 text-sm text-slate-300">
+          <p className="mt-1 text-sm leading-6 text-ink-muted">
             {status === 'error'
               ? 'Neither the database nor the static fallback produced any events.'
               : 'Events loaded, but none are marked as India-related, so the India focus shows nothing. This usually means db/geotimeline.db or public/data/events.json is from an older version.'}
           </p>
           {problems.length > 0 && (
-            <ul className="mt-3 space-y-1 rounded-lg border border-slate-700/60 bg-slate-950/60 p-3 text-xs text-amber-200">
+            <ul className="mt-3 space-y-1 rounded-md border border-rule bg-paper p-3 font-mono text-xs text-ink">
               {problems.map((problem) => (
                 <li key={problem} className="break-words">
                   {problem}
@@ -152,8 +155,8 @@ export default function Page() {
               ))}
             </ul>
           )}
-          <p className="mt-3 text-sm font-medium text-slate-200">How to fix it:</p>
-          <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-slate-300">
+          <p className="kicker mt-4 text-ink-faint">How to fix it</p>
+          <ol className="mt-1 list-decimal space-y-1 pl-5 text-sm text-ink">
             <li>Stop the server (Ctrl+C).</li>
             <li>
               Delete the <code>.next</code> folder.
@@ -169,7 +172,7 @@ export default function Page() {
             <button
               type="button"
               onClick={() => useTimelineStore.getState().setIndiaOnly(false)}
-              className="mt-4 rounded-full border border-cyan-400/50 bg-cyan-500/15 px-4 py-1.5 text-sm font-medium text-cyan-100 hover:bg-cyan-500/25"
+              className="mt-4 min-h-11 rounded-md border border-ink px-4 text-sm font-semibold text-ink hover:bg-ink hover:text-paper-raised"
             >
               Show world events for now
             </button>
@@ -177,5 +180,6 @@ export default function Page() {
         </div>
       )}
     </main>
+    </MotionConfig>
   );
 }

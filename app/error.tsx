@@ -16,16 +16,16 @@ export default function PageError({
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 p-6 text-slate-100">
+    <main className="flex min-h-screen items-center justify-center bg-paper p-6 text-ink">
       <div className="max-w-md space-y-4 text-center">
-        <h1 className="text-xl font-semibold">Something went wrong</h1>
-        <p className="text-sm text-slate-300">
+        <h1 className="font-serif text-3xl font-semibold">Something went wrong</h1>
+        <p className="text-base leading-7 text-ink-muted">
           The map could not be shown. Please try again. If it keeps happening, reload the page.
         </p>
         <button
           type="button"
           onClick={reset}
-          className="rounded-md border border-slate-500 px-4 py-2 text-sm font-medium hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="min-h-11 rounded-md border border-ink px-5 text-sm font-semibold hover:bg-ink hover:text-paper-raised"
         >
           Try again
         </button>
