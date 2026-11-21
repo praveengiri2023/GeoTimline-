@@ -164,7 +164,9 @@ export default function StoryMode({ events }: StoryModeProps) {
   }, [current, language, useVoice, voiceRate]);
 
   const iconButton =
-    'rounded-full border border-slate-600/70 bg-slate-800/70 p-1.5 text-slate-100 transition-colors hover:border-cyan-400/60 disabled:cursor-not-allowed disabled:opacity-30';
+    'flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-paper-sunk disabled:cursor-not-allowed disabled:text-ink-faint/50 disabled:hover:bg-transparent md:h-8 md:w-8';
+  const textButton =
+    'flex h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-ink hover:bg-paper-sunk disabled:cursor-not-allowed disabled:text-ink-faint/60 md:h-8';
 
   return (
     <>
@@ -179,22 +181,22 @@ export default function StoryMode({ events }: StoryModeProps) {
           {isTourActive && current ? (
             <motion.section
               key="tour-panel"
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 16 }}
-              transition={{ duration: 0.2 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
               aria-label="Cinematic tour"
-              className="pointer-events-auto w-full max-w-xl rounded-2xl border border-cyan-400/40 bg-slate-900/95 px-4 py-3 shadow-xl shadow-black/40 backdrop-blur-md"
+              className="pointer-events-auto w-full max-w-xl rounded-lg border border-rule bg-paper-raised px-4 pb-3 pt-2 shadow-panel"
             >
-              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
-                <span className="flex w-full min-w-0 items-center gap-1.5 sm:w-auto sm:flex-1 text-[11px] font-bold uppercase tracking-widest text-cyan-300">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-rule pb-2">
+                <p className="kicker flex w-full min-w-0 items-center gap-2 text-ink-muted sm:w-auto sm:flex-1">
                   <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{tourName ?? 'Tour'}</span>
-                  <span className="shrink-0 tabular-nums">
-                    {step + 1} / {total}
+                  <span className="truncate">{tourName ?? 'Cinematic tour'}</span>
+                  <span className="tnum shrink-0 text-ink-faint">
+                    {step + 1} of {total}
                   </span>
-                </span>
-                <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
+                </p>
+                <div className="flex w-full items-center justify-between gap-0.5 sm:w-auto sm:justify-end">
                   <button
                     type="button"
                     onClick={() => setStep(step - 1)}
@@ -209,11 +211,7 @@ export default function StoryMode({ events }: StoryModeProps) {
                     onClick={() => setPaused(!paused)}
                     aria-pressed={paused}
                     aria-label={paused ? 'Resume tour' : 'Pause tour'}
-                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
-                      paused
-                        ? 'border-amber-300/80 bg-amber-400/25 text-amber-50 hover:bg-amber-400/35'
-                        : 'border-cyan-300/60 bg-cyan-500/20 text-cyan-50 hover:bg-cyan-500/30'
-                    }`}
+                    className="flex h-11 items-center gap-1.5 rounded-md border border-ink px-3 text-sm font-semibold text-ink hover:bg-ink hover:text-paper-raised md:h-8"
                   >
                     {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
                     {paused ? 'Resume' : 'Pause'}
@@ -234,13 +232,9 @@ export default function StoryMode({ events }: StoryModeProps) {
                     aria-pressed={useVoice}
                     aria-label={useVoice ? 'Turn the voice off' : 'Turn the voice on'}
                     title={supported ? undefined : 'Voice is not supported in this browser'}
-                    className="flex items-center gap-1.5 rounded-full border border-slate-600/70 bg-slate-800/70 px-2.5 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:border-cyan-400/60 disabled:cursor-not-allowed disabled:opacity-40"
+                    className={textButton}
                   >
-                    {useVoice ? (
-                      <Volume2 className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
-                    ) : (
-                      <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
+                    {useVoice ? <Volume2 className="h-4 w-4" aria-hidden="true" /> : <VolumeX className="h-4 w-4" aria-hidden="true" />}
                     <span className="hidden sm:inline">{useVoice ? 'Voice on' : supported ? 'Voice off' : 'No voice'}</span>
                   </button>
                   {supported && (
@@ -254,37 +248,31 @@ export default function StoryMode({ events }: StoryModeProps) {
                       <Settings className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={stopTour}
-                    aria-label="Exit tour"
-                    className="flex items-center gap-1 rounded-full border border-slate-600/70 bg-slate-800/70 px-2.5 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:border-red-400/60 hover:text-red-200"
-                  >
-                    <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden sm:inline">Exit Tour</span>
+                  <button type="button" onClick={stopTour} aria-label="Exit tour" className={textButton}>
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Exit tour</span>
                   </button>
                 </div>
               </div>
 
               {showVoiceSettings && <VoiceSettings showTest={false} />}
 
-              <p aria-live="polite" className="mt-1.5 text-lg font-bold leading-snug text-slate-50">
-                Event {step + 1} of {total}: {titleIn(current, speechLang)}
-                {paused && (
-                  <span className="ml-2 rounded-full bg-amber-400/25 px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase tracking-wider text-amber-100">
-                    Paused
-                  </span>
-                )}
+              <p aria-live="polite" className="mt-2 font-serif text-lg font-semibold leading-snug text-ink" lang={speechLang}>
+                <span className="sr-only">
+                  Event {step + 1} of {total}:{' '}
+                </span>
+                {titleIn(current, speechLang)}
+                {paused && <span className="kicker ml-2 align-middle text-warn">Paused</span>}
               </p>
-              <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-slate-200">
+              <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-ink-muted" lang={speechLang}>
                 {storyIn(current, speechLang)}
               </p>
 
-              {/* One progress bar for the whole tour; the running part fills as the stop plays */}
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-700/80" aria-hidden="true">
+              {/* One progress line for the whole tour; the running part fills as the stop plays */}
+              <div className="mt-3 h-0.5 bg-rule" aria-hidden="true">
                 <motion.div
                   key={`running-${step}-${useVoice}-${paused}`}
-                  className={`h-full ${paused ? 'bg-amber-300' : 'bg-cyan-400'}`}
+                  className={`h-full ${paused ? 'bg-ink-faint' : 'bg-accent'}`}
                   initial={{ width: `${(step / total) * 100}%` }}
                   animate={{ width: paused ? `${(step / total) * 100}%` : `${((step + 1) / total) * 100}%` }}
                   transition={{ duration: paused ? 0 : estimateMs / 1000, ease: 'linear' }}
@@ -297,20 +285,17 @@ export default function StoryMode({ events }: StoryModeProps) {
               type="button"
               onClick={handleStart}
               disabled={events.length === 0}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 12 }}
-              transition={{ duration: 0.2 }}
-              className="pointer-events-auto relative flex items-center gap-2 rounded-full border border-cyan-300/60 bg-cyan-500/25 px-5 py-2.5 text-base font-semibold text-cyan-50 shadow-lg shadow-black/40 backdrop-blur-md transition-colors hover:bg-cyan-500/35 active:bg-cyan-500/45 disabled:cursor-not-allowed disabled:opacity-40"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-md border border-ink bg-ink px-4 text-sm font-semibold text-paper-raised shadow-panel transition-colors duration-150 hover:bg-ink/90 disabled:cursor-not-allowed disabled:border-rule-strong disabled:bg-paper-sunk disabled:text-ink-faint"
             >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 animate-ping rounded-full border border-cyan-300/40"
-              />
-              <Film className="h-5 w-5" aria-hidden="true" />
+              <Film className="h-4 w-4" aria-hidden="true" />
               Cinematic Tour
-              <span className="rounded-full bg-cyan-300/25 px-2 py-0.5 text-xs tabular-nums">{events.length}</span>
-              <span aria-hidden="true">🔊</span>
+              <span className="tnum font-normal opacity-80">
+                · {events.length} {events.length === 1 ? 'stop' : 'stops'}
+              </span>
             </motion.button>
           )}
         </AnimatePresence>

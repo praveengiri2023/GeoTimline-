@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowDown, ArrowUp, Compass, Pencil, Play, Plus, Search, Trash2, X } from 'lucide-react';
+import CategoryMark from '@/components/UI/CategoryMark';
 import { CATEGORY_STYLES } from '@/lib/categoryStyles';
 import {
   MAX_NAME_LENGTH,
@@ -94,29 +95,29 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 p-2 md:p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-2 md:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="tour-builder-title"
-        className="flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-fuchsia-300/40 bg-slate-900 shadow-2xl shadow-black/60"
+        className="flex max-h-[94dvh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-rule bg-paper-raised shadow-[0_12px_48px_rgb(28_25_21/0.18)]"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-700/60 px-4 py-3 md:px-6">
-          <h2 id="tour-builder-title" className="text-xl font-extrabold text-white">
+        <div className="flex items-center justify-between gap-3 border-b border-rule px-4 py-3 md:px-6">
+          <h2 id="tour-builder-title" className="font-serif text-2xl font-semibold text-ink">
             {editing ? 'Edit your tour' : 'Create your tour'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close the tour builder"
-            className="rounded-xl border border-slate-600/70 bg-slate-800/70 p-2 text-slate-200 hover:text-white"
+            className="flex h-11 w-11 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunk hover:text-ink md:h-9 md:w-9"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
         <div className="space-y-1 px-4 pt-3 md:px-6">
-          <label htmlFor="tour-name" className="text-sm font-bold text-slate-200">
+          <label htmlFor="tour-name" className="kicker text-ink-muted">
             1. Name your tour
           </label>
           <input
@@ -127,7 +128,7 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
             onChange={(e) => setName(e.target.value)}
             placeholder="For example: My Freedom Struggle Tour"
             autoFocus
-            className="w-full rounded-xl border border-slate-600 bg-slate-800 px-3 py-2.5 text-base text-white outline-none placeholder:text-slate-500 focus:border-fuchsia-300"
+            className="h-11 w-full rounded-md border border-rule-strong bg-paper px-3 text-base text-ink placeholder:text-ink-faint focus:border-ink"
           />
         </div>
 
@@ -139,8 +140,8 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
               type="button"
               onClick={() => setTab(t)}
               aria-pressed={tab === t}
-              className={`flex-1 rounded-full border px-3 py-2 text-sm font-bold ${
-                tab === t ? 'border-fuchsia-300/70 bg-fuchsia-500/25 text-white' : 'border-slate-600 text-slate-300'
+              className={`min-h-11 flex-1 rounded-md border px-3 text-sm font-semibold ${
+                tab === t ? 'border-ink bg-ink text-paper-raised' : 'border-rule-strong text-ink-muted'
               }`}
             >
               {t === 'pick' ? '2. Pick events' : `3. Your tour (${chosen.length})`}
@@ -151,32 +152,32 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
         <div className="grid min-h-0 flex-1 gap-3 overflow-hidden px-4 py-3 md:grid-cols-2 md:px-6">
           {/* Left: all events, click to add in the order you want */}
           <section className={`${tab === 'pick' ? 'flex' : 'hidden'} min-h-0 flex-col md:flex`} aria-label="Pick events">
-            <h3 className="hidden text-sm font-bold text-slate-200 md:block">2. Pick events, one by one</h3>
+            <h3 className="kicker hidden text-ink-muted md:block">2. Pick events, one by one</h3>
             <div className="mt-1 flex items-center gap-2">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" aria-hidden="true" />
                 <input
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search events"
                   aria-label="Search events to add"
-                  className="w-full rounded-xl border border-slate-600 bg-slate-800 py-2 pl-9 pr-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-fuchsia-300"
+                  className="h-11 w-full rounded-md border border-rule-strong bg-paper pl-9 pr-3 text-sm text-ink placeholder:text-ink-faint focus:border-ink md:h-9"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setIndiaOnly((v) => !v)}
                 aria-pressed={indiaOnly}
-                className={`shrink-0 rounded-full border px-3 py-2 text-xs font-bold ${
-                  indiaOnly ? 'border-orange-300/70 bg-orange-500/20 text-orange-100' : 'border-slate-600 text-slate-300'
+                className={`h-11 shrink-0 rounded-md border px-3 text-sm font-semibold md:h-9 ${
+                  indiaOnly ? 'border-ink bg-ink text-paper-raised' : 'border-rule-strong text-ink-muted hover:text-ink'
                 }`}
               >
-                🇮🇳 India only
+                India only
               </button>
             </div>
-            <ul className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
-              {candidates.length === 0 && <li className="p-3 text-sm text-slate-400">No events match.</li>}
+            <ul className="mt-2 min-h-0 flex-1 divide-y divide-rule overflow-y-auto border-y border-rule">
+              {candidates.length === 0 && <li className="p-3 text-sm text-ink-muted">No events match.</li>}
               {candidates.map((e) => {
                 const isPicked = picked.has(e.id);
                 return (
@@ -186,20 +187,23 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
                       onClick={() => add(e.id)}
                       disabled={isPicked}
                       aria-label={`Add ${e.title}`}
-                      className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
-                        isPicked
-                          ? 'border-fuchsia-300/30 bg-fuchsia-500/10 opacity-60'
-                          : 'border-transparent hover:border-slate-500 hover:bg-slate-800'
+                      className={`flex min-h-11 w-full items-center gap-3 px-2 py-2 text-left transition-colors duration-150 ${
+                        isPicked ? 'bg-paper-sunk/70' : 'hover:bg-paper-sunk/60'
                       }`}
                     >
-                      <span className="w-10 shrink-0 text-sm font-extrabold tabular-nums text-cyan-300">{e.year}</span>
+                      <span className="tnum w-10 shrink-0 font-serif text-sm text-ink-muted">{e.year}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 text-sm font-semibold text-slate-100">
-                          {CATEGORY_STYLES[e.category].emoji} {titleIn(e, language)}
+                        <span className="line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-ink">
+                          {titleIn(e, language)}
                         </span>
-                        <span className="block truncate text-xs text-slate-400">{e.country}</span>
+                        <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+                          <CategoryMark category={e.category} size={9} />
+                          <span className="truncate">
+                            {CATEGORY_STYLES[e.category].label} · {e.country}
+                          </span>
+                        </span>
                       </span>
-                      <span className="shrink-0 text-xs font-bold text-fuchsia-200">{isPicked ? '✓ Added' : '+ Add'}</span>
+                      <span className={`shrink-0 text-sm font-semibold ${isPicked ? 'text-ink-faint' : 'text-ink'}`}>{isPicked ? 'Added' : '+ Add'}</span>
                     </button>
                   </li>
                 );
@@ -210,7 +214,7 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
           {/* Right: the tour in order; move events up and down */}
           <section className={`${tab === 'tour' ? 'flex' : 'hidden'} min-h-0 flex-col md:flex`} aria-label="Your tour">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-sm font-bold text-slate-200">
+              <h3 className="kicker text-ink-muted">
                 <span className="hidden md:inline">3. </span>Your tour · {chosen.length} {chosen.length === 1 ? 'stop' : 'stops'}
               </h3>
               <div className="flex gap-1.5">
@@ -218,7 +222,7 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
                   type="button"
                   onClick={sortByYear}
                   disabled={chosen.length < 2}
-                  className="rounded-full border border-slate-600 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-fuchsia-300 disabled:opacity-40"
+                  className="min-h-11 rounded-md px-2 text-sm font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink disabled:text-ink-faint/60 disabled:no-underline md:min-h-8"
                 >
                   Sort by year
                 </button>
@@ -226,39 +230,42 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
                   type="button"
                   onClick={() => setIds([])}
                   disabled={chosen.length === 0}
-                  className="rounded-full border border-slate-600 px-2.5 py-1 text-xs font-semibold text-slate-200 hover:border-red-300 disabled:opacity-40"
+                  className="min-h-11 rounded-md px-2 text-sm font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink disabled:text-ink-faint/60 disabled:no-underline md:min-h-8"
                 >
                   Clear
                 </button>
               </div>
             </div>
             {chosen.length === 0 ? (
-              <p className="mt-2 rounded-xl border border-dashed border-slate-600 p-4 text-sm text-slate-400">
+              <p className="mt-2 rounded-md border border-dashed border-rule-strong p-4 text-sm text-ink-muted">
                 Tap <b>+ Add</b> on an event to start your tour. The first event you add is the first stop.
               </p>
             ) : (
-              <ol className="mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1">
+              <ol className="mt-2 min-h-0 flex-1 divide-y divide-rule overflow-y-auto border-y border-rule">
                 {chosen.map((e, i) => (
                   <li
                     key={e.id}
-                    className="flex items-center gap-2 rounded-xl border border-fuchsia-300/30 bg-fuchsia-500/10 px-2 py-1.5"
+                    className="flex items-center gap-2 px-1 py-1.5"
                   >
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-fuchsia-400 text-sm font-extrabold text-slate-900">
+                    <span className="tnum w-7 shrink-0 text-center font-serif text-lg text-ink-muted">
                       {i + 1}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-sm font-semibold text-white">
-                        {CATEGORY_STYLES[e.category].emoji} {titleIn(e, language)}
+                      <span className="line-clamp-2 font-serif text-[15px] font-semibold leading-snug text-ink">
+                        {titleIn(e, language)}
                       </span>
-                      <span className="text-xs tabular-nums text-slate-400">{e.year}</span>
+                      <span className="flex items-center gap-1.5 text-xs text-ink-muted">
+                        <CategoryMark category={e.category} size={9} />
+                        <span className="tnum">{e.year}</span>
+                      </span>
                     </span>
-                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${e.title} up`} className="rounded-lg border border-slate-600 p-1.5 text-slate-200 hover:border-fuchsia-300 disabled:opacity-30">
+                    <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${e.title} up`} className="flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-paper-sunk disabled:text-ink-faint/50 disabled:hover:bg-transparent md:h-8 md:w-8">
                       <ArrowUp className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <button type="button" onClick={() => move(i, 1)} disabled={i === chosen.length - 1} aria-label={`Move ${e.title} down`} className="rounded-lg border border-slate-600 p-1.5 text-slate-200 hover:border-fuchsia-300 disabled:opacity-30">
+                    <button type="button" onClick={() => move(i, 1)} disabled={i === chosen.length - 1} aria-label={`Move ${e.title} down`} className="flex h-11 w-11 items-center justify-center rounded-md text-ink hover:bg-paper-sunk disabled:text-ink-faint/50 disabled:hover:bg-transparent md:h-8 md:w-8">
                       <ArrowDown className="h-4 w-4" aria-hidden="true" />
                     </button>
-                    <button type="button" onClick={() => remove(e.id)} aria-label={`Remove ${e.title}`} className="rounded-lg border border-slate-600 p-1.5 text-slate-200 hover:border-red-300 hover:text-red-200">
+                    <button type="button" onClick={() => remove(e.id)} aria-label={`Remove ${e.title}`} className="flex h-11 w-11 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunk hover:text-accent md:h-8 md:w-8">
                       <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </li>
@@ -268,19 +275,19 @@ function TourBuilder({ allEvents, editing, onClose, onSave }: BuilderProps) {
           </section>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-700/60 px-4 py-3 md:px-6">
-          <p aria-live="polite" className="text-sm text-amber-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule px-4 py-3 md:px-6">
+          <p aria-live="polite" className="text-sm text-warn">
             {problem ?? ''}
           </p>
           <div className="ml-auto flex gap-2">
-            <button type="button" onClick={onClose} className="rounded-full border border-slate-600 px-4 py-2 text-sm font-bold text-slate-200 hover:border-slate-400">
+            <button type="button" onClick={onClose} className="h-11 rounded-md border border-rule-strong px-4 text-sm font-semibold text-ink hover:border-ink md:h-9">
               Cancel
             </button>
             <button
               type="button"
               onClick={submit}
               disabled={problem !== null}
-              className="rounded-full border border-fuchsia-200/70 bg-gradient-to-r from-fuchsia-400 to-orange-300 px-5 py-2 text-sm font-extrabold text-slate-900 shadow-lg enabled:hover:scale-105 disabled:opacity-40"
+              className="h-11 rounded-md border border-ink bg-ink px-5 text-sm font-semibold text-paper-raised hover:bg-ink/90 disabled:cursor-not-allowed disabled:border-rule-strong disabled:bg-paper-sunk disabled:text-ink-faint md:h-9"
             >
               {editing ? 'Save changes' : 'Create tour'}
             </button>
@@ -387,16 +394,16 @@ export default function CustomTours({ allEvents }: { allEvents: HistoricalEvent[
         onClick={() => (menuOpen ? setMenuOpen(false) : openMenu())}
         aria-haspopup="dialog"
         aria-expanded={menuOpen}
-        className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-bold transition-all md:py-1.5 ${
+        className={`flex h-11 shrink-0 items-center gap-1.5 rounded-md border px-3 text-sm font-semibold transition-colors duration-150 md:h-8 md:px-2.5 ${
           menuOpen
-            ? 'border-fuchsia-300/80 bg-fuchsia-500/30 text-white'
-            : 'border-fuchsia-300/50 bg-fuchsia-500/15 text-fuchsia-100 hover:bg-fuchsia-500/25'
+            ? 'border-ink bg-ink text-paper-raised'
+            : 'border-rule-strong bg-paper-raised text-ink-muted hover:border-ink hover:text-ink'
         }`}
       >
         <Compass className="h-4 w-4" aria-hidden="true" />
         Tours
         {customTours.length > 0 && (
-          <span className="rounded-full bg-fuchsia-300/30 px-1.5 text-xs tabular-nums">{customTours.length}</span>
+          <span className="tnum font-normal opacity-80">({customTours.length})</span>
         )}
       </button>
 
@@ -408,11 +415,11 @@ export default function CustomTours({ allEvents }: { allEvents: HistoricalEvent[
             role="dialog"
             aria-label="My tours"
             style={{ top: pos.top, left: pos.left, width: pos.width }}
-            className="fixed z-[45] max-h-[70dvh] overflow-y-auto rounded-3xl border border-fuchsia-300/40 bg-slate-900/95 p-3 shadow-2xl shadow-black/60 backdrop-blur-md"
+            className="fixed z-[45] max-h-[70dvh] overflow-y-auto rounded-lg border border-rule bg-paper-raised p-4 shadow-[0_8px_32px_rgb(28_25_21/0.14)]"
           >
             <div className="flex items-center justify-between gap-2 px-1">
-              <h2 className="text-base font-extrabold text-white">My tours</h2>
-              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close my tours" className="rounded-lg p-1 text-slate-300 hover:text-white">
+              <h2 className="font-serif text-xl font-semibold text-ink">My tours</h2>
+              <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close my tours" className="flex h-11 w-11 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunk hover:text-ink md:h-8 md:w-8">
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
@@ -424,70 +431,68 @@ export default function CustomTours({ allEvents }: { allEvents: HistoricalEvent[
                 setBuilder({ editing: null });
               }}
               disabled={customTours.length >= MAX_TOURS}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl border border-fuchsia-200/70 bg-gradient-to-r from-fuchsia-400 to-orange-300 px-4 py-2.5 text-base font-extrabold text-slate-900 shadow-lg transition-transform enabled:hover:scale-[1.02] disabled:opacity-40"
+              className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-md border border-ink bg-ink px-4 text-sm font-semibold text-paper-raised hover:bg-ink/90 disabled:cursor-not-allowed disabled:border-rule-strong disabled:bg-paper-sunk disabled:text-ink-faint"
             >
-              <Plus className="h-5 w-5" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
               Create tour
             </button>
 
             {customTours.length > 0 && (
               <div className="relative mt-3">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-faint" aria-hidden="true" />
                 <input
                   type="search"
                   value={filter}
                   onChange={(e) => setFilter(e.target.value)}
                   placeholder="Find a tour"
                   aria-label="Find a saved tour"
-                  className="w-full rounded-xl border border-slate-600 bg-slate-800 py-2 pl-9 pr-3 text-sm text-white outline-none placeholder:text-slate-500 focus:border-fuchsia-300"
+                  className="h-11 w-full rounded-md border border-rule-strong bg-paper pl-9 pr-3 text-sm text-ink placeholder:text-ink-faint focus:border-ink md:h-9"
                 />
               </div>
             )}
 
-            {notice && <p className="mt-2 rounded-lg bg-amber-500/15 p-2 text-sm text-amber-100">{notice}</p>}
+            {notice && <p className="mt-2 rounded-md bg-warn-soft p-2 text-sm text-warn">{notice}</p>}
 
             {customTours.length === 0 ? (
-              <p className="mt-3 rounded-2xl border border-dashed border-slate-600 p-4 text-sm text-slate-300">
+              <p className="mt-3 rounded-md border border-dashed border-rule-strong p-4 text-sm text-ink-muted">
                 No tours yet. Press <b>Create tour</b> to choose your own events and put them in the order you like.
                 Your tours are saved in this browser.
               </p>
             ) : shown.length === 0 ? (
-              <p className="mt-3 p-2 text-sm text-slate-400">No tour has that name.</p>
+              <p className="mt-3 p-2 text-sm text-ink-muted">No tour has that name.</p>
             ) : (
-              <ul className="mt-3 space-y-2">
+              <ul className="mt-3 divide-y divide-rule border-y border-rule">
                 {shown.map((tour) => {
                   const live = tour.eventIds.filter((id) => byId.has(id)).length;
                   return (
                     <li
                       key={tour.id}
-                      className={`rounded-2xl border p-3 transition-colors ${
-                        flashId === tour.id ? 'border-fuchsia-300 bg-fuchsia-500/20' : 'border-slate-700 bg-slate-800/60'
-                      }`}
+                      className={`px-1 py-3 transition-colors duration-200 ${flashId === tour.id ? 'bg-accent-soft' : ''}`}
                     >
-                      <p className="truncate text-base font-bold text-white">{tour.name}</p>
-                      <p className="text-xs text-slate-400">
+                      <p className="truncate font-serif text-lg font-semibold text-ink">{tour.name}</p>
+                      <p className="tnum text-xs text-ink-muted">
                         {live} {live === 1 ? 'stop' : 'stops'} · saved {new Date(tour.updatedAt).toLocaleDateString()}
                       </p>
                       {confirmId === tour.id ? (
                         <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-red-200">Delete this tour?</span>
+                          <span className="text-sm font-semibold text-ink">Delete this tour?</span>
                           <button
                             type="button"
                             onClick={() => {
                               deleteCustomTour(tour.id);
                               setConfirmId(null);
                             }}
-                            className="rounded-full border border-red-300/70 bg-red-500/25 px-3 py-1 text-sm font-bold text-red-50"
+                            className="h-11 rounded-md border border-accent bg-accent px-3 text-sm font-semibold text-paper-raised hover:bg-accent/90 md:h-8"
                           >
                             Yes, delete
                           </button>
-                          <button type="button" onClick={() => setConfirmId(null)} className="rounded-full border border-slate-500 px-3 py-1 text-sm font-semibold text-slate-200">
+                          <button type="button" onClick={() => setConfirmId(null)} className="h-11 rounded-md border border-rule-strong px-3 text-sm font-semibold text-ink hover:border-ink md:h-8">
                             Keep it
                           </button>
                         </div>
                       ) : (
                         <div className="mt-2 flex gap-2">
-                          <button type="button" onClick={() => play(tour)} aria-label={`Play tour ${tour.name}`} className="flex items-center gap-1.5 rounded-full border border-cyan-300/60 bg-cyan-500/20 px-3.5 py-1.5 text-sm font-bold text-cyan-50 hover:bg-cyan-500/30">
+                          <button type="button" onClick={() => play(tour)} aria-label={`Play tour ${tour.name}`} className="flex h-11 items-center gap-1.5 rounded-md border border-ink px-3 text-sm font-semibold text-ink hover:bg-ink hover:text-paper-raised md:h-8">
                             <Play className="h-4 w-4" aria-hidden="true" />
                             Play
                           </button>
@@ -498,12 +503,12 @@ export default function CustomTours({ allEvents }: { allEvents: HistoricalEvent[
                               setBuilder({ editing: tour });
                             }}
                             aria-label={`Edit tour ${tour.name}`}
-                            className="flex items-center gap-1.5 rounded-full border border-slate-500 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:border-fuchsia-300"
+                            className="flex h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-ink hover:bg-paper-sunk md:h-8"
                           >
                             <Pencil className="h-4 w-4" aria-hidden="true" />
                             Edit
                           </button>
-                          <button type="button" onClick={() => setConfirmId(tour.id)} aria-label={`Delete tour ${tour.name}`} className="ml-auto flex items-center gap-1.5 rounded-full border border-slate-500 px-3 py-1.5 text-sm font-semibold text-slate-100 hover:border-red-300 hover:text-red-200">
+                          <button type="button" onClick={() => setConfirmId(tour.id)} aria-label={`Delete tour ${tour.name}`} className="ml-auto flex h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-ink-muted hover:bg-paper-sunk hover:text-accent md:h-8">
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                             Delete
                           </button>
@@ -514,7 +519,7 @@ export default function CustomTours({ allEvents }: { allEvents: HistoricalEvent[
                 })}
               </ul>
             )}
-            <p className="mt-3 px-1 text-xs text-slate-500">
+            <p className="mt-3 px-1 text-xs text-ink-muted">
               Voice language: {language === 'hi' ? 'हिन्दी' : 'English'} (change it in the tour&apos;s settings).
             </p>
           </div>,

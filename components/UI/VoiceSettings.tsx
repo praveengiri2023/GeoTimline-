@@ -42,26 +42,26 @@ export default function VoiceSettings({ showTest }: { showTest: boolean }) {
   const rateValue = SPEEDS.reduce((a, b) => (Math.abs(b.rate - voiceRate) < Math.abs(a.rate - voiceRate) ? b : a)).rate;
 
   return (
-    <div className="mt-2 space-y-2 rounded-2xl border border-slate-600/60 bg-slate-800/80 p-3 text-sm text-slate-100">
+    <div className="mt-2 space-y-2 rounded-md border border-rule bg-paper p-3 text-sm text-ink">
       <label className="flex items-center gap-2">
-        <span className="w-16 shrink-0 font-semibold">Language</span>
+        <span className="kicker w-20 shrink-0 text-ink-muted">Language</span>
         <select
           value={language}
           onChange={(e) => setLanguage(e.target.value === 'hi' ? 'hi' : 'en')}
           aria-label="Audio language"
-          className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-900 px-2 py-1.5 text-sm"
+          className="h-11 min-w-0 flex-1 rounded-md border border-rule-strong bg-paper-raised px-2 text-sm text-ink md:h-9"
         >
           <option value="en">English</option>
           <option value="hi">हिन्दी (Hindi)</option>
         </select>
       </label>
       <label className="flex items-center gap-2">
-        <span className="w-16 shrink-0 font-semibold">Voice</span>
+        <span className="kicker w-20 shrink-0 text-ink-muted">Voice</span>
         <select
           value={voiceName ?? ''}
           onChange={(e) => setVoiceName(language, e.target.value === '' ? null : e.target.value)}
           aria-label="Voice"
-          className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-900 px-2 py-1.5 text-sm"
+          className="h-11 min-w-0 flex-1 rounded-md border border-rule-strong bg-paper-raised px-2 text-sm text-ink md:h-9"
         >
           <option value="">Automatic{best ? ` (${best.name})` : ''}</option>
           {voices.map((v) => (
@@ -72,18 +72,18 @@ export default function VoiceSettings({ showTest }: { showTest: boolean }) {
         </select>
       </label>
       {language === 'hi' && voices.length === 0 && (
-        <p className="rounded-lg border border-amber-300/40 bg-amber-500/10 p-2 text-xs text-amber-100">
+        <p className="rounded-md border border-warn/30 bg-warn-soft p-2 text-xs text-warn">
           No Hindi voice was found on this device. On Windows add one in Settings, Time and language,
           Speech; Edge also offers free Hindi voices. Android and iPhone already include Hindi.
         </p>
       )}
       <label className="flex items-center gap-2">
-        <span className="w-16 shrink-0 font-semibold">Speed</span>
+        <span className="kicker w-20 shrink-0 text-ink-muted">Speed</span>
         <select
           value={rateValue}
           onChange={(e) => setVoiceRate(Number(e.target.value))}
           aria-label="Speaking speed"
-          className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-900 px-2 py-1.5 text-sm"
+          className="h-11 min-w-0 flex-1 rounded-md border border-rule-strong bg-paper-raised px-2 text-sm text-ink md:h-9"
         >
           {SPEEDS.map((s) => (
             <option key={s.label} value={s.rate}>
@@ -96,13 +96,13 @@ export default function VoiceSettings({ showTest }: { showTest: boolean }) {
         <button
           type="button"
           onClick={() => speak(TEST_PHRASES[language], { language, voiceName, rate: voiceRate })}
-          className="flex items-center gap-1.5 rounded-full border border-cyan-300/60 bg-cyan-500/20 px-3 py-1.5 text-sm font-bold text-cyan-50 hover:bg-cyan-500/30"
+          className="flex h-11 items-center gap-1.5 rounded-md border border-ink px-3 text-sm font-semibold text-ink hover:bg-ink hover:text-paper-raised md:h-9"
         >
           <Play className="h-4 w-4" aria-hidden="true" />
           Test voice
         </button>
       )}
-      <p className="text-xs text-slate-400">
+      <p className="text-xs leading-5 text-ink-muted">
         Voices come from your device. Voices marked ★ (for example Microsoft &ldquo;Natural&rdquo; voices in Edge)
         sound the most natural. The speed is evened out automatically for every voice.
       </p>
