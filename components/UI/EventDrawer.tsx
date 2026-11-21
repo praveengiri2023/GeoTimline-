@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Calendar, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Settings, Square, Star, Volume2, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Settings, Square, Volume2, X } from 'lucide-react';
+import CategoryMark from '@/components/UI/CategoryMark';
 import EventPhoto from '@/components/UI/EventPhoto';
 import VoiceSettings from '@/components/UI/VoiceSettings';
 import { boundaryForEvent, type BoundaryData } from '@/lib/boundaries';
@@ -79,45 +80,48 @@ function StoryCard({ event }: { event: HistoricalEvent }) {
   };
 
   return (
-    <div className="rounded-2xl border border-amber-300/40 bg-amber-500/10 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-amber-200">
-          <BookOpen className="h-4 w-4" aria-hidden="true" />
+    <section aria-labelledby="story-heading" className="border-t border-rule pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <h3 id="story-heading" className="kicker text-ink-faint">
           Story time
-        </span>
+        </h3>
         {supported && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={toggle}
+              aria-pressed={speaking}
+              className="flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink md:min-h-8"
+            >
+              {speaking ? (
+                <Square className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Volume2 className="h-4 w-4" aria-hidden="true" />
+              )}
+              {speaking ? 'Stop reading' : 'Read aloud'}
+            </button>
             <button
               type="button"
               onClick={() => setShowVoice(!showVoice)}
               aria-expanded={showVoice}
               aria-label="Voice settings"
-              className="rounded-full border border-amber-200/40 bg-amber-400/10 p-2 text-amber-100 transition-colors hover:bg-amber-400/25"
+              className="flex h-11 w-11 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunk hover:text-ink md:h-8 md:w-8"
             >
               <Settings className="h-4 w-4" aria-hidden="true" />
             </button>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-pressed={speaking}
-            className="flex items-center gap-1.5 rounded-full border border-amber-200/60 bg-amber-400/20 px-3 py-1.5 text-sm font-bold text-amber-50 transition-colors hover:bg-amber-400/30 active:bg-amber-400/40"
-          >
-            {speaking ? (
-              <Square className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Volume2 className="h-4 w-4" aria-hidden="true" />
-            )}
-            {speaking ? 'Stop' : 'Read aloud'}
-          </button>
           </div>
         )}
       </div>
       {showVoice && <VoiceSettings showTest />}
       {speakLang === 'hi' && (
-        <p className="mt-2 text-xl font-bold text-amber-100">{titleIn(event, language)}</p>
+        <p className="mt-2 font-serif text-xl font-semibold text-ink" lang="hi">
+          {titleIn(event, language)}
+        </p>
       )}
-      <p className="mt-2 text-lg font-semibold leading-relaxed text-white">{story}</p>
-    </div>
+      <p className="mt-2 max-w-[65ch] font-serif text-[1.125rem] leading-relaxed text-ink" lang={speakLang}>
+        {story}
+      </p>
+    </section>
   );
 }
 
@@ -167,120 +171,115 @@ export default function EventDrawer({ events, boundaries, onSelectEvent }: Event
           initial={hiddenPosition}
           animate={{ x: 0, y: 0 }}
           exit={hiddenPosition}
-          transition={{ type: 'spring', stiffness: 300, damping: 34 }}
-          className={`fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-2xl transition-[height] duration-300 ${peek ? 'h-[30vh]' : 'h-[58vh]'} border-t border-slate-600/50 bg-slate-900/95 pb-[env(safe-area-inset-bottom)] shadow-2xl shadow-black/60 backdrop-blur-xl md:inset-x-auto md:bottom-auto md:right-0 md:top-0 md:h-full md:w-full md:max-w-sm md:rounded-none md:rounded-l-3xl md:border-l md:border-t-0 md:pb-0`}
+          transition={{ duration: 0.25, ease: [0.2, 0.7, 0.2, 1] }}
+          className={`fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-lg transition-[height] duration-200 ${peek ? 'h-[30vh]' : 'h-[58vh]'} border-t border-rule bg-paper-raised pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_24px_rgb(28_25_21/0.12)] md:inset-x-auto md:bottom-auto md:right-0 md:top-0 md:h-full md:w-full md:max-w-sm md:rounded-none md:border-l md:border-t-0 md:pb-0 md:shadow-[-4px_0_24px_rgb(28_25_21/0.08)]`}
         >
-          {/* Bottom-sheet grabber (mobile only) */}
+          {/* Bottom-sheet handle (phones only) */}
           <button
             type="button"
             onClick={() => setPeek(!peek)}
             aria-label={peek ? 'Read more about this event' : 'Show more of the map'}
-            className="mx-auto mt-1.5 flex shrink-0 items-center gap-1 rounded-full bg-slate-700/70 px-3 py-0.5 text-xs font-bold text-slate-100 md:hidden"
+            className="flex min-h-11 w-full shrink-0 items-center justify-center gap-1 text-sm font-semibold text-ink-muted md:hidden"
           >
             {peek ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
             {peek ? 'Read more' : 'Show map'}
           </button>
 
-          {/* Header */}
-          <div className="flex items-start justify-between gap-3 border-b border-slate-700/50 px-4 py-3 md:px-6 md:py-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold ${style.badge}`}>
-                <span aria-hidden="true">{style.emoji}</span>
+          {/* Header: kicker line and close */}
+          <div className="flex items-center justify-between gap-3 border-b border-rule px-5 py-2 md:px-6 md:py-3">
+            <p className="kicker flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-ink-muted">
+              <span className={`flex items-center gap-1.5 ${style.text}`}>
+                <CategoryMark category={selectedEvent.category} size={10} />
                 {style.label}
               </span>
-              <span className="rounded-full border border-slate-500/60 bg-slate-800/70 px-3 py-1 text-sm font-bold tabular-nums text-slate-100">
-                {selectedEvent.year}
-              </span>
-              <span className="rounded-full border border-slate-500/60 bg-slate-800/70 px-3 py-1 text-sm font-semibold text-slate-200">
-                {selectedEvent.region}
-              </span>
+              <span aria-hidden="true" className="text-rule-strong">/</span>
+              <span className="tnum">{selectedEvent.year}</span>
+              <span aria-hidden="true" className="text-rule-strong">/</span>
+              <span>{selectedEvent.region}</span>
               {selectedEvent.isMajor && (
-                <span className="flex items-center gap-1 rounded-full border border-cyan-300/50 bg-cyan-500/20 px-3 py-1 text-sm font-bold text-cyan-100">
-                  <Star className="h-3.5 w-3.5" aria-hidden="true" />
-                  Big event
-                </span>
+                <>
+                  <span aria-hidden="true" className="text-rule-strong">/</span>
+                  <span className="text-ink">Major event</span>
+                </>
               )}
-            </div>
+            </p>
             <button
               type="button"
               onClick={close}
               autoFocus
               aria-label="Close event details"
-              className="shrink-0 rounded-xl border border-slate-600/70 bg-slate-800/70 p-2 text-slate-200 transition-colors hover:border-slate-400 hover:text-white"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunk hover:text-ink md:h-9 md:w-9"
             >
-              <X className="h-6 w-6" aria-hidden="true" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
           {/* Scrollable body (remounted per event so it scrolls back to the top) */}
-          <div key={selectedEvent.id} className="flex-1 space-y-4 overflow-y-auto px-4 py-4 md:px-6">
-            <div>
-              <h2 className="text-2xl font-extrabold leading-tight tracking-tight text-white">
-                {selectedEvent.title}
-              </h2>
-              <p className="mt-1 text-base font-semibold text-cyan-300">{selectedEvent.country}</p>
-              {boundary && (
-                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-300/50 bg-cyan-500/15 px-3 py-1 text-sm font-semibold text-cyan-100">
-                  <span aria-hidden="true">📍</span>
-                  Happened in {boundary.name}, {boundary.country}
-                </p>
-              )}
-            </div>
+          <div key={selectedEvent.id} className="flex-1 space-y-5 overflow-y-auto px-5 pb-6 pt-4 md:px-6">
+            <header>
+              <h2 className="font-serif text-[1.75rem] font-semibold leading-[1.15] text-ink">{selectedEvent.title}</h2>
+              <p className="mt-2 max-w-[65ch] font-serif text-lg italic leading-snug text-ink-muted">
+                {selectedEvent.shortSummary}
+              </p>
+              <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-muted">
+                <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {boundary ? `${boundary.name}, ${boundary.country}` : selectedEvent.country}
+              </p>
+            </header>
 
             <StoryCard event={selectedEvent} />
 
             <EventPhoto event={selectedEvent} />
 
-            <dl className="space-y-2 rounded-2xl border border-slate-700/50 bg-slate-800/50 p-4 text-sm">
-              <div className="flex items-center gap-2.5">
-                <dt className="sr-only">Date</dt>
-                <Calendar className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                <dd className="text-base font-semibold text-slate-100">{selectedEvent.dateString}</dd>
+            <dl className="divide-y divide-rule border-y border-rule text-sm">
+              <div className="flex gap-4 py-2">
+                <dt className="kicker w-24 shrink-0 pt-0.5 text-ink-faint">Date</dt>
+                <dd className="text-ink">{selectedEvent.dateString}</dd>
               </div>
-              <div className="flex items-center gap-2.5">
-                <dt className="sr-only">Coordinates</dt>
-                <MapPin className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                <dd className="tabular-nums text-slate-200">
-                  {formatCoordinates(selectedEvent.lat, selectedEvent.lng)}
-                </dd>
+              <div className="flex gap-4 py-2">
+                <dt className="kicker w-24 shrink-0 pt-0.5 text-ink-faint">Place</dt>
+                <dd className="text-ink">{selectedEvent.country}</dd>
+              </div>
+              <div className="flex gap-4 py-2">
+                <dt className="kicker w-24 shrink-0 pt-0.5 text-ink-faint">Coordinates</dt>
+                <dd className="tnum text-ink">{formatCoordinates(selectedEvent.lat, selectedEvent.lng)}</dd>
               </div>
             </dl>
 
-            <details className="rounded-2xl border border-slate-700/50 bg-slate-800/40 p-4">
-              <summary className="cursor-pointer text-sm font-bold text-slate-200">Grown-up details</summary>
-              <p className="mt-3 border-l-2 border-cyan-400/60 pl-3 text-sm font-medium leading-relaxed text-slate-100">
-                {selectedEvent.shortSummary}
-              </p>
-              <p className="mt-3 text-sm leading-7 text-slate-300">{selectedEvent.fullDescription}</p>
+            <details className="group">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-ink md:min-h-8 [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="h-4 w-4 transition-transform duration-150 group-open:rotate-90" aria-hidden="true" />
+                Grown-up details
+              </summary>
+              <p className="mt-2 max-w-[65ch] text-[15px] leading-7 text-ink">{selectedEvent.fullDescription}</p>
               {boundary && (
-                <p className="mt-3 text-xs text-slate-400">
-                  The highlighted outline shows the present-day boundary of {boundary.name}, drawn for
-                  orientation only. Borders may have been different at the time, and this is not an
-                  official map.
+                <p className="mt-3 text-xs leading-5 text-ink-muted">
+                  The outline shows the present-day boundary of {boundary.name}, for orientation only. Borders
+                  may have been different at the time, and this is not an official map.
                 </p>
               )}
             </details>
           </div>
 
           {/* Earlier / later event buttons */}
-          <div className="grid grid-cols-2 gap-3 border-t border-slate-700/50 px-4 py-3 md:px-6">
+          <div className="grid grid-cols-2 border-t border-rule">
             <button
               type="button"
               onClick={() => earlier && onSelectEvent(earlier)}
               disabled={!earlier}
-              className="flex items-center justify-center gap-1.5 rounded-full border border-orange-300/50 bg-orange-500/15 px-3 py-2.5 text-sm font-bold text-orange-100 transition-transform enabled:hover:scale-[1.03] enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex min-h-12 items-center justify-start gap-1.5 px-4 text-sm font-semibold text-ink hover:bg-paper-sunk disabled:cursor-not-allowed disabled:text-ink-faint/60 disabled:hover:bg-transparent md:px-5"
             >
-              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               Earlier event
             </button>
             <button
               type="button"
               onClick={() => later && onSelectEvent(later)}
               disabled={!later}
-              className="flex items-center justify-center gap-1.5 rounded-full border border-cyan-300/50 bg-cyan-500/15 px-3 py-2.5 text-sm font-bold text-cyan-100 transition-transform enabled:hover:scale-[1.03] enabled:active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex min-h-12 items-center justify-end gap-1.5 border-l border-rule px-4 text-sm font-semibold text-ink hover:bg-paper-sunk disabled:cursor-not-allowed disabled:text-ink-faint/60 disabled:hover:bg-transparent md:px-5"
             >
               Later event
-              <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </motion.aside>

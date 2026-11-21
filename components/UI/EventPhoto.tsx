@@ -19,7 +19,7 @@ function EventImage({ event, wiki }: { event: HistoricalEvent; wiki: WikiState }
     return (
       <div
         aria-hidden="true"
-        className="aspect-[16/10] w-full animate-pulse rounded-xl border border-slate-700/60 bg-slate-800/60"
+        className="aspect-[16/10] w-full rounded-md bg-paper-sunk"
       />
     );
   }
@@ -29,12 +29,12 @@ function EventImage({ event, wiki }: { event: HistoricalEvent; wiki: WikiState }
       <div
         role="img"
         aria-label={`No image available for ${event.title}`}
-        className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-xl border border-slate-700/60 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 shadow-lg shadow-black/40"
+        className="relative flex aspect-[16/10] w-full flex-col items-center justify-center gap-2 overflow-hidden rounded-md border border-rule bg-paper-sunk"
       >
-        <Icon className="h-10 w-10 text-slate-600" aria-hidden="true" />
-        <span className="flex items-center gap-1.5 text-xs text-slate-500">
+        <Icon className="h-8 w-8 text-ink-faint" strokeWidth={1.5} aria-hidden="true" />
+        <span className="flex items-center gap-1.5 text-xs text-ink-muted">
           <ImageOff className="h-3.5 w-3.5" aria-hidden="true" />
-          Image unavailable
+          No photo available
         </span>
       </div>
     );
@@ -47,29 +47,36 @@ function EventImage({ event, wiki }: { event: HistoricalEvent; wiki: WikiState }
       alt={event.title}
       referrerPolicy="no-referrer"
       onError={() => setStage(stage === 'sharp' ? 'thumb' : 'failed')}
-      className="aspect-[16/10] w-full rounded-xl border border-slate-700/60 object-cover shadow-lg shadow-black/40"
+      className="aspect-[16/10] w-full rounded-md bg-paper-sunk object-cover"
     />
   );
 }
 
-/** Photo plus Wikipedia link. Key it by event id so its state resets per event. */
+/** Photo with caption, credit and Wikipedia link. Key it by event id so its state resets per event. */
 export default function EventPhoto({ event }: { event: HistoricalEvent }) {
   const wiki = useWikiSummary(event.wikipediaTitle);
   const pageUrl =
     wiki.status === 'ready' && wiki.summary ? wiki.summary.pageUrl : wikiPageUrl(event.wikipediaTitle);
 
   return (
-    <div className="space-y-2">
+    <figure className="m-0">
       <EventImage event={event} wiki={wiki} />
-      <a
-        href={pageUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-cyan-300 transition-colors hover:text-cyan-100"
-      >
-        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        Photo and more on Wikipedia
-      </a>
-    </div>
+      <figcaption className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-ink-muted">
+        <span className="font-serif text-[13px] italic">{event.title}</span>
+        <span>
+          Photo: Wikipedia ·{' '}
+          <a
+            href={pageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 font-semibold text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-ink"
+          >
+            Read the article
+            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        </span>
+      </figcaption>
+    </figure>
   );
 }
