@@ -14,6 +14,7 @@ import {
   type CustomTour,
 } from '@/lib/customTours';
 import { titleIn } from '@/lib/narration';
+import { unlockAudio } from '@/lib/speech';
 import { useTimelineStore } from '@/store/useTimelineStore';
 import type { HistoricalEvent } from '@/types/event';
 
@@ -370,6 +371,7 @@ export default function CustomTours({ allEvents }: { allEvents: HistoricalEvent[
       return;
     }
     setMenuOpen(false);
+    unlockAudio();
     startTour(events, tour.name); // inside the click, so the browser allows the voice
   };
 

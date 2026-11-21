@@ -8,8 +8,8 @@ import TourDetails from '@/components/UI/TourDetails';
 import TourJourney from '@/components/UI/TourJourney';
 import { CATEGORY_STYLES } from '@/lib/categoryStyles';
 import VoiceSettings from '@/components/UI/VoiceSettings';
-import { narrationParts, spokenLanguage, storyIn, titleIn } from '@/lib/narration';
-import { isSpeechSupported, speak, stopSpeaking } from '@/lib/speech';
+import { NARRATION_PAUSES, narrationParts, speechPlan, spokenLanguage, storyIn, titleIn } from '@/lib/narration';
+import { isSpeechSupported, playChime, speak, stopSpeaking, unlockAudio } from '@/lib/speech';
 import { useTimelineStore } from '@/store/useTimelineStore';
 import type { HistoricalEvent } from '@/types/event';
 
@@ -58,7 +58,6 @@ export default function StoryMode({ events }: StoryModeProps) {
   const total = tourList.length;
   const speechLang = current ? spokenLanguage(current, language) : 'en';
   const style = CATEGORY_STYLES[current?.category ?? 'politics'];
-  const voiceName = voiceNames[speechLang];
 
   // Tour driver. For each stop: focus the camera (MapController flies to the
   // state outline), speak ONLY the event title and its description, and move on
@@ -103,13 +102,17 @@ export default function StoryMode({ events }: StoryModeProps) {
     );
 
     if (useVoice) {
+      // A soft chime marks the new stop; the voice follows as the camera flies.
+      playChime();
+      const plan = speechPlan(current, language);
       timers.push(
         window.setTimeout(() => {
           if (cancelled) return;
-          cancelSpeech = speak(narrationParts(current, language), {
-            language: speechLang,
-            voiceName,
+          cancelSpeech = speak(plan.parts, {
+            language: plan.lang,
+            voiceName: voiceNames[plan.lang],
             rate: voiceRate,
+            pauses: NARRATION_PAUSES,
             onEnd: () => {
               speechDone = true;
               maybeAdvance();
@@ -131,7 +134,7 @@ export default function StoryMode({ events }: StoryModeProps) {
       cancelSpeech();
       stopSpeaking();
     };
-  }, [isTourActive, step, current, total, paused, useVoice, language, speechLang, voiceName, voiceRate]);
+  }, [isTourActive, step, current, total, paused, useVoice, language, voiceNames, voiceRate]);
 
   // Escape exits the tour instantly.
   useEffect(() => {
@@ -158,6 +161,7 @@ export default function StoryMode({ events }: StoryModeProps) {
 
   const handleStart = () => {
     setShowVoiceSettings(false);
+    unlockAudio(); // inside the click, so the stop chimes are allowed
     startTour([...events]); // runs inside the click, which browsers require before speech
   };
 
@@ -300,6 +304,11 @@ export default function StoryMode({ events }: StoryModeProps) {
               <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-ink-muted" lang={speechLang}>
                 {storyIn(current, speechLang)}
               </p>
+              {useVoice && speechLang === 'hi' && speechPlan(current, language).fellBack && (
+                <p className="mt-1 text-xs text-warn">
+                  No Hindi voice on this device, so the story is read in English.
+                </p>
+              )}
 
               {/* How far through the current stop the tour is */}
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-paper-sunk" aria-hidden="true">

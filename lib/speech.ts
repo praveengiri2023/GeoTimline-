@@ -11,7 +11,11 @@
  *     (not sentence by sentence), so there are no random long gaps;
  *   - measures how fast each voice really talks and adjusts the rate so every
  *     voice sounds the same pace (no more "sometimes too fast");
- *   - rewrites initials, acronyms and number ranges so they are read clearly.
+ *   - rewrites initials, acronyms and number ranges so they are read clearly,
+ *     and says years in Hindi as words ("उन्नीस सौ तीस");
+ *   - keeps long passages short enough, and nudges Chrome's online voices,
+ *     so stories are never cut off half-way;
+ *   - can play a soft two-note chime to mark a new stop in the tour.
  */
 
 export type Lang = 'en' | 'hi';
@@ -143,15 +147,33 @@ export function prepareForSpeech(text: string, lang: Lang = 'en'): string {
     for (const [pattern, spoken] of SPOKEN_FORMS) out = out.replace(pattern, spoken);
     out = out.replace(/(\d)\s*[-\u2013\u2014]\s*(\d)/g, '$1 to $2'); // "14-15" -> "14 to 15"
   } else {
+    out = out.replace(/(^|\s)डॉ\.\s*/g, '$1डॉक्टर '); // \b does not work with Devanagari
     out = out.replace(/(\d)\s*[-\u2013\u2014]\s*(\d)/g, '$1 से $2');
+    out = out.replace(/(?<![\d.])(19\d\d)(?![\d.])/g, (year) => hindiYear(Number(year)));
   }
   return out.replace(/\s+/g, ' ').trim();
+}
+
+/** Hindi number words 1-99 (Hindi numbers are not regular, so they are listed). */
+const HINDI_1_99 = (
+  'एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस बीस ' +
+  'इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस ' +
+  'इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ साठ ' +
+  'इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी ' +
+  'इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पंचानवे छियानवे सत्तानवे अट्ठानवे निन्यानवे'
+).split(' ');
+
+/** 1930 -> "उन्नीस सौ तीस", the way years are said in Hindi. */
+export function hindiYear(year: number): string {
+  if (year < 1900 || year > 1999) return String(year);
+  const rest = year - 1900;
+  return rest === 0 ? 'उन्नीस सौ' : `उन्नीस सौ ${HINDI_1_99[rest - 1]}`;
 }
 
 const wordCount = (text: string): number => text.split(/\s+/).filter(Boolean).length;
 
 /** Sentences, then merged into passages of up to ~220 characters. */
-function toPassages(text: string, maxChars = 220): string[] {
+function toPassages(text: string, maxChars = 180): string[] {
   const sentences = (text.match(/[^.!?\u0964]+[.!?\u0964]+|[^.!?\u0964]+$/g) ?? [text])
     .map((s) => s.trim())
     .filter(Boolean);
@@ -166,15 +188,15 @@ function toPassages(text: string, maxChars = 220): string[] {
 
 /* ------------------------------ even pacing -------------------------------- */
 
-/** Target speaking pace at the "Clear" speed, in words per second. */
-const TARGET_WPS = 2.3;
+/** Target speaking pace at the "Clear" speed, in words per second (Hindi words are shorter). */
+const TARGET_WPS: Record<Lang, number> = { en: 2.3, hi: 2.5 };
 /** Measured words per second at rate 1.0, per voice (learned while speaking). */
 const pace = new Map<string, number>();
 
-const effectiveRate = (voiceKey: string, userRate: number): number => {
+const effectiveRate = (voiceKey: string, userRate: number, lang: Lang): number => {
   const base = pace.get(voiceKey);
   if (!base) return userRate;
-  const wanted = TARGET_WPS * (userRate / DEFAULT_RATE);
+  const wanted = TARGET_WPS[lang] * (userRate / DEFAULT_RATE);
   return Math.min(1.5, Math.max(0.6, wanted / base));
 };
 
@@ -189,7 +211,7 @@ export function stopSpeaking(): void {
   if (isSpeechSupported()) window.speechSynthesis.cancel();
 }
 
-/** The single, fixed pause between the title and the description. */
+/** The fixed pause after each part (year, title) before the next one. */
 const PART_PAUSE_MS = 450;
 
 export interface SpeakOptions {
@@ -198,6 +220,8 @@ export interface SpeakOptions {
   rate?: number;
   /** Called once, after the last passage finished (not when cancelled) */
   onEnd?: () => void;
+  /** Pause after each part in ms (defaults to PART_PAUSE_MS); index = part */
+  pauses?: number[];
 }
 
 /**
@@ -222,7 +246,7 @@ export function speak(parts: string | string[], options: SpeakOptions = {}): () 
     passages.forEach((text, i) => {
       const lastOfPart = i === passages.length - 1;
       const lastOverall = lastOfPart && partIndex === cleaned.length - 1;
-      queue.push({ text, pause: lastOverall ? 0 : lastOfPart ? PART_PAUSE_MS : 0 });
+      queue.push({ text, pause: lastOverall ? 0 : lastOfPart ? options.pauses?.[partIndex] ?? PART_PAUSE_MS : 0 });
     });
   });
 
@@ -248,16 +272,28 @@ export function speak(parts: string | string[], options: SpeakOptions = {}): () 
     } else {
       utterance.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
     }
-    const usedRate = effectiveRate(voiceKey, userRate);
+    const usedRate = effectiveRate(voiceKey, userRate, lang);
     utterance.rate = usedRate;
     utterance.pitch = 1; // natural pitch sounds more professional than a raised one
     utterance.volume = 1;
 
     let startedAt = 0;
+    let keepAlive = 0;
     utterance.onstart = () => {
       startedAt = performance.now();
+      // Chrome silently stops online (network) voices after about 15 seconds.
+      // A quick pause/resume every 10 seconds keeps them talking.
+      if (voice && !voice.localService && /Chrome/.test(navigator.userAgent) && !/Android/.test(navigator.userAgent)) {
+        keepAlive = window.setInterval(() => {
+          if (!synth.speaking) return;
+          synth.pause();
+          synth.resume();
+        }, 10000);
+        timers.push(keepAlive);
+      }
     };
     const advance = () => {
+      window.clearInterval(keepAlive);
       if (cancelled) return;
       // Learn this voice's real speed from passages long enough to measure.
       const words = wordCount(item.text);
@@ -289,10 +325,62 @@ export function speak(parts: string | string[], options: SpeakOptions = {}): () 
 
   const cancel = () => {
     cancelled = true;
-    timers.forEach((t) => window.clearTimeout(t));
+    timers.forEach((t) => {
+      window.clearTimeout(t);
+      window.clearInterval(t);
+    });
     synth.cancel();
     if (cancelCurrent === cancel) cancelCurrent = null;
   };
   cancelCurrent = cancel;
   return cancel;
+}
+
+/** true if a voice for the language is installed (also true while the voice list is still loading). */
+export function hasVoiceFor(lang: Lang): boolean {
+  if (!isSpeechSupported()) return false;
+  const all = window.speechSynthesis.getVoices();
+  return all.length === 0 || getVoicesFor(lang).length > 0;
+}
+
+/* ---------------------------------- chime --------------------------------- */
+
+let audio: AudioContext | null = null;
+
+/**
+ * Browsers only allow sound after a tap or click, so call this inside the
+ * click that starts a tour; the chimes that follow can then play.
+ */
+export function unlockAudio(): void {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    audio ??= new Ctx();
+    if (audio.state === 'suspended') void audio.resume();
+  } catch {
+    // audio not available
+  }
+}
+
+/** A soft, short two-note chime that marks a new stop in the tour. */
+export function playChime(): void {
+  try {
+    if (!audio || audio.state !== 'running') return; // not unlocked by a click yet
+    const now = audio.currentTime;
+    [659.25, 880].forEach((freq, i) => {
+      const osc = audio!.createOscillator();
+      const gain = audio!.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const start = now + i * 0.14;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(0.06, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+      osc.connect(gain).connect(audio!.destination);
+      osc.start(start);
+      osc.stop(start + 0.5);
+    });
+  } catch {
+    // audio not available: the tour simply has no chime
+  }
 }

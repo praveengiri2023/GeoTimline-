@@ -10,7 +10,7 @@ All tokens live in the `@theme` block at the top of `app/globals.css`, so Tailwi
 2. **One accent.** Oxblood marks the chosen year range, the tour's progress and the main call to action on the welcome card. Everything else is ink.
 3. **Colour is never the only signal.** Each category has a muted ink colour *and* a shape, and every list row also prints the category's name.
 4. **Rules separate, shadows don't.** 1 px rules divide content. Shadows are barely visible and only lift panels off the map.
-5. **Nothing loops.** Motion is short (150 to 250 ms), eases out, and only responds to something the visitor did.
+5. **Almost nothing loops.** Motion is short (150 to 250 ms), eases out, and responds to something the visitor did. The one exception is the gentle ripple around the current stop of a running tour, which helps children follow the tour and switches off with reduced motion.
 
 ## Colour
 
@@ -72,7 +72,9 @@ Scale (rem): kicker 0.75 uppercase with 0.08 em tracking · meta 0.75 to 0.875 �
 - **State outline**: a 2.5 px dashed line in the category colour over a paper halo, a 12% fill and a small uppercase label. It doesn't animate.
 - **Timeline bar**: a ruled line with decade ticks, half-decade ticks and decade labels (every other one on phones), the chosen range as a 4 px oxblood band, and serif year readouts. The handles are 12 px ink bars inside a 28 by 44 px hit area.
 - **Event drawer**: an editorial page with a kicker (category, year, region, *Major event*), serif headline, italic dek from the summary, place line, "Story time" with plain-text *Read aloud*, a photo figure with caption and "Photo: Wikipedia" credit, facts as a ruled definition list, and *Grown-up details* as a disclosure.
-- **Tour panel**: a paper card with the kicker, controls as plain icon or text buttons, the serif title and a 2 px progress line.
+- **Tour spotlight (map)**: everything outside the current state is dimmed (42% ink, drawn on its own SVG layer with a large clip margin so it survives camera flights); the state has a 4.5 px solid outline in the category colour on an 11 px white glow and a 24% tint; its name is a chip in the category colour; the current marker is a 50 px badge ringed in its colour with a 2.4 s ripple and a permanent callout (year on the category colour, title on paper).
+- **Tour panel**: a 6 px top edge, filled category badge and year badge in the category colour; a journey bar with one segment per stop in its category colour (done solid, upcoming 45%, current tall with an ink outline); an *Up next* line and a colour key.
+- **Tour panel (base)**: a paper card with the kicker, controls as plain icon or text buttons, the serif title and a 2 px progress line.
 - **Quick quiz**: a paper card under the story with three 48 px answer buttons (years in a row, places stacked). A wrong pick turns oxblood with a strike-through and an ✕, the right one turns green with a ✓, and the result is announced through `aria-live` as well as by colour and icon.
 - **Explorer progress**: a thin green bar and "You explored N of M" under the Events title, plus a "Seen" mark on each opened row.
 - **Basemap switcher**: a small paper card labelled "Map". Names have no emoji. On phones it uses two columns of 44 px rows.

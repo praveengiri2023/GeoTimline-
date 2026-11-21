@@ -9,7 +9,7 @@ import QuizCard from '@/components/UI/QuizCard';
 import VoiceSettings from '@/components/UI/VoiceSettings';
 import { boundaryForEvent, type BoundaryData } from '@/lib/boundaries';
 import { CATEGORY_STYLES } from '@/lib/categoryStyles';
-import { narrationParts, spokenLanguage, storyIn, titleIn } from '@/lib/narration';
+import { NARRATION_PAUSES, speechPlan, spokenLanguage, storyIn, titleIn } from '@/lib/narration';
 import { isSpeechSupported, speak, stopSpeaking } from '@/lib/speech';
 import { useTimelineStore } from '@/store/useTimelineStore';
 import type { HistoricalEvent } from '@/types/event';
@@ -68,11 +68,14 @@ function StoryCard({ event }: { event: HistoricalEvent }) {
       return;
     }
     setSpeaking(true);
-    // Only the title and the description are read, with a pause between them.
-    cancelRef.current = speak(narrationParts(event, language), {
-      language: speakLang,
-      voiceName: voiceNames[speakLang],
+    // The year, the title and the story, with short pauses between them
+    // (in English if Hindi is wanted but the device has no Hindi voice).
+    const plan = speechPlan(event, language);
+    cancelRef.current = speak(plan.parts, {
+      language: plan.lang,
+      voiceName: voiceNames[plan.lang],
       rate: voiceRate,
+      pauses: NARRATION_PAUSES,
       onEnd: () => {
         cancelRef.current = null;
         setSpeaking(false);
