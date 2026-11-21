@@ -246,11 +246,29 @@ body {
 .geo-mark svg {
   display: block;
   overflow: visible;
-  filter: drop-shadow(0 1px 1px rgb(28 25 21 / 0.35));
+}
+
+/* Each event sits on a round white badge with a dark rim, like a map pin, so it
+   stands out on the light topographic map, the dark map and satellite imagery. */
+.geo-badge {
+  position: relative;
+  display: flex;
+  width: var(--badge);
+  height: var(--badge);
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid var(--color-ink);
+  box-shadow: 0 2px 6px rgb(28 25 21 / 0.45);
   transition: transform 150ms var(--ease-out-quiet);
 }
 
-.geo-mark:hover svg {
+.geo-mark.is-major .geo-badge {
+  border-width: 2.5px;
+}
+
+.geo-mark:hover .geo-badge {
   transform: scale(1.15);
 }
 
@@ -261,13 +279,13 @@ body {
   width: var(--ring);
   height: var(--ring);
   border-radius: 9999px;
-  border: 2px solid var(--color-ink);
-  background: rgb(251 249 244 / 0.85);
+  border: 3px solid var(--color-ink);
+  background: rgb(251 249 244 / 0.9);
   box-shadow: 0 0 0 1px var(--color-paper-raised);
 }
 
-.geo-mark.is-selected svg {
-  position: relative;
+.geo-mark.is-selected .geo-badge {
+  transform: scale(1.1);
 }
 
 /* --- Tooltip over markers --------------------------------------------------- */
@@ -279,6 +297,7 @@ body {
   padding: 6px 10px;
   box-shadow: var(--shadow-panel);
   white-space: normal;
+  width: max-content;
   max-width: 260px;
 }
 

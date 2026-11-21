@@ -71,14 +71,15 @@ function getIcon(category: Category, isMajor: boolean, isSelected: boolean): L.D
   const cached = iconCache.get(key);
   if (cached) return cached;
 
-  const box = isMajor ? 34 : 28; // touch target
-  const mark = isMajor ? 22 : 15; // drawn shape
-  const ring = mark + 14;
+  const box = isMajor ? 44 : 36; // touch target
+  const badge = isMajor ? 38 : 28; // white round badge
+  const mark = isMajor ? 24 : 17; // coloured shape inside the badge
+  const ring = badge + 12;
   const icon = L.divIcon({
     className: 'geo-divicon',
     html:
-      `<div class="geo-mark${isSelected ? ' is-selected' : ''}" style="--ring:${ring}px">` +
-      categoryMarkSvg(category, mark, '#fbf9f4', isMajor ? 2.6 : 3) +
+      `<div class="geo-mark${isMajor ? ' is-major' : ''}${isSelected ? ' is-selected' : ''}" style="--ring:${ring}px;--badge:${badge}px">` +
+      `<span class="geo-badge">${categoryMarkSvg(category, mark, '#ffffff', 1.2)}</span>` +
       '</div>',
     iconSize: [box, box],
     iconAnchor: [box / 2, box / 2],
@@ -243,7 +244,7 @@ const EventMarker = memo(function EventMarker({ event, isSelected, onSelectEvent
       riseOnHover
       zIndexOffset={isSelected ? 1000 : 0}
     >
-      <Tooltip direction="top" offset={[0, event.isMajor ? -14 : -10]} opacity={1}>
+      <Tooltip direction="top" offset={[0, event.isMajor ? -20 : -14]} opacity={1}>
         <span className="geo-popup-title">{event.title}</span>
         <span className="geo-popup-meta">
           {CATEGORY_STYLES[event.category].label} · {event.dateString} · {event.country}

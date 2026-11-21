@@ -68,7 +68,7 @@ Scale (rem): kicker 0.75 uppercase with 0.08 em tracking Â· meta 0.75 to 0.875 Â
 
 - **Top bar**: a full-width paper strip with a hairline under it, with controls grouped as *Tours and India focus*, *Show*, *Region* and *Subject*. Group labels appear from 1024 px. On phones the filters scroll sideways and every control is 44 px tall.
 - **Events list**: serif title, the count in plain text ("34 events"), a labelled search field, rows divided by rules, and an ink bar marking the selected row.
-- **Map markers**: inline SVG shapes with a paper outline. Major events 22 px, minor 15 px, both inside a larger invisible hit box. The selected event gets a solid ink ring. Tooltips are paper cards with a serif title.
+- **Map markers**: the category shape on a round white badge with a dark rim and a soft shadow, like a map pin, so every event stands out on the light, dark and satellite maps. Badges are 38 px (major) and 28 px (minor), inside a 44 or 36 px hit box. The selected event gets a solid ink ring. Tooltips are paper cards with a serif title.
 - **State outline**: a 2.5 px dashed line in the category colour over a paper halo, a 12% fill and a small uppercase label. It doesn't animate.
 - **Timeline bar**: a ruled line with decade ticks, half-decade ticks and decade labels (every other one on phones), the chosen range as a 4 px oxblood band, and serif year readouts. The handles are 12 px ink bars inside a 28 by 44 px hit area.
 - **Event drawer**: an editorial page with a kicker (category, year, region, *Major event*), serif headline, italic dek from the summary, place line, "Story time" with plain-text *Read aloud*, a photo figure with caption and "Photo: Wikipedia" credit, facts as a ruled definition list, and *Grown-up details* as a disclosure.
@@ -87,6 +87,6 @@ Scale (rem): kicker 0.75 uppercase with 0.08 em tracking Â· meta 0.75 to 0.875 Â
 
 - Text contrast AA everywhere (scripted check above).
 - Visible 2 px focus ring on every interactive element, including the slider handles and map markers.
-- Touch targets at least 44 px on phones: buttons, selects, list rows, preset chips, basemap rows, the drawer's handle and the earlier/later buttons. Markers have a 28 to 34 px hit box (WCAG 2.2's minimum is 24 px), and the Events list offers the same events as full-width 44 px rows.
+- Touch targets at least 44 px on phones: buttons, selects, list rows, preset chips, basemap rows, the drawer's handle and the earlier/later buttons. Markers have a 36 to 44 px hit box (WCAG 2.2's minimum is 24 px), and the Events list offers the same events as full-width 44 px rows.
 - No information by colour alone: shapes on markers, category names in every list row, "Major" printed as a word, and the selected row marked by an ink bar as well as a tint.
 - Hindi text has `lang="hi"` where it is rendered, so screen readers switch voice.

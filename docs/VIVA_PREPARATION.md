@@ -75,11 +75,11 @@ Clustering libraries would be new dependencies, which is why they are not in the
 
 ## Q5. How are the markers drawn, and why don't they animate?
 
-**Short answer:** Each marker is an `L.divIcon` with a small inline SVG shape: square for war, circle for science, triangle for politics, diamond for culture. Major events are drawn larger. Nothing pulses; the only change is a solid ink ring around the selected event. Shapes plus colour mean the categories still read for colour-blind visitors, and a still map is calmer to read.
+**Short answer:** Each marker is an `L.divIcon`: a round white badge with a dark rim holding a small inline SVG shape: square for war, circle for science, triangle for politics, diamond for culture. Major events are drawn larger. Nothing pulses; the only change is a solid ink ring around the selected event. Shapes plus colour mean the categories still read for colour-blind visitors, and a still map is calmer to read.
 
 **If they push:**
 - **Icon cache:** there are only 16 distinct icons (4 categories x major/minor x selected/idle), built once and shared by every marker, so moving the timeline never rebuilds marker DOM.
-- **Touch target:** the icon box (28 or 34 px) is larger than the drawn shape (15 or 22 px), so markers are easier to tap than they look. The Events list offers the same events as full-width rows.
+- **Touch target:** the icon box (36 or 44 px) is larger than the white badge (28 or 38 px), so markers are easier to tap than they look. The Events list offers the same events as full-width rows.
 - **Why I removed the pulsing beacons:** looping animation competes with the content and can bother people with motion sensitivity. The app now also honours `prefers-reduced-motion` (CSS media query plus Framer Motion's `reducedMotion="user"`).
 - **Performance:** with no animation there is no per-frame work at all. Hover feedback is a 150 ms CSS `transform`, which the browser composites without layout.
 - **Positioning:** Leaflet moves the marker wrapper with its own transform, so hover scale and the selection ring are applied to inner elements, never the wrapper.
