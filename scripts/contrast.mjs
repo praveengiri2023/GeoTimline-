@@ -35,6 +35,12 @@ const PAIRS = [
   ['ok', ['ok-soft', 'paper', 'paper-raised'], 4.5, 'right-answer text'],
   ['accent', ['accent-soft'], 4.5, 'wrong-answer text'],
   ['star', SURFACES, 3, 'star icon (non-text, 1.4.11)'],
+  // Tour: white text on the category colour band, ink and category text on the pale tints.
+  ...['war', 'science', 'politics', 'culture'].flatMap((c) => [
+    ['paper-raised', [`cat-${c}`], 4.5, `text on the ${c} band`],
+    ['ink', [`cat-${c}-soft`], 4.5, `text on the ${c} tint`],
+    [`cat-${c}`, [`cat-${c}-soft`], 4.5, `${c} label on its tint`],
+  ]),
   ['rule-strong', SURFACES, 3, 'control borders (non-text, 1.4.11)'],
   // The ring is drawn 2px outside the control, so it sits on the surface around it.
   ['focus', SURFACES, 3, 'focus ring (non-text, 1.4.11)'],

@@ -20,15 +20,19 @@ export default function CategoryMark({
   category,
   size = 12,
   className = '',
+  color,
 }: {
   category: Category;
   size?: number;
   className?: string;
+  /** Override the fill, e.g. white on a coloured band */
+  color?: string;
 }) {
-  const { color, shape } = CATEGORY_STYLES[category];
+  const { shape } = CATEGORY_STYLES[category];
+  const fill = color ?? CATEGORY_STYLES[category].color;
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false" className={`shrink-0 ${className}`}>
-      <g fill={color}>
+      <g fill={fill}>
         <Shape shape={shape} />
       </g>
     </svg>

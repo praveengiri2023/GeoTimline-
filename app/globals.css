@@ -32,6 +32,11 @@
   --color-cat-science: #2c6473;
   --color-cat-politics: #80541a;
   --color-cat-culture: #6b4a86;
+  /* Pale tints of the category inks (keep in sync with `soft` in lib/categoryStyles.ts) */
+  --color-cat-war-soft: #f6e3df;
+  --color-cat-science-soft: #dfedf0;
+  --color-cat-politics-soft: #f3e8d5;
+  --color-cat-culture-soft: #ebe3f2;
   /* Quiz and rewards */
   --color-ok: #2e6338;           /* right answer */
   --color-ok-soft: #e4eedd;

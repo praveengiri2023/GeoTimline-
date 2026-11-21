@@ -3,7 +3,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Film, Pause, Play, Settings, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import CategoryMark from '@/components/UI/CategoryMark';
 import TourDetails from '@/components/UI/TourDetails';
+import TourJourney from '@/components/UI/TourJourney';
+import { CATEGORY_STYLES } from '@/lib/categoryStyles';
 import VoiceSettings from '@/components/UI/VoiceSettings';
 import { narrationParts, spokenLanguage, storyIn, titleIn } from '@/lib/narration';
 import { isSpeechSupported, speak, stopSpeaking } from '@/lib/speech';
@@ -54,6 +57,7 @@ export default function StoryMode({ events }: StoryModeProps) {
   const current: HistoricalEvent | undefined = tourList[step];
   const total = tourList.length;
   const speechLang = current ? spokenLanguage(current, language) : 'en';
+  const style = CATEGORY_STYLES[current?.category ?? 'politics'];
   const voiceName = voiceNames[speechLang];
 
   // Tour driver. For each stop: focus the camera (MapController flies to the
@@ -197,12 +201,14 @@ export default function StoryMode({ events }: StoryModeProps) {
               exit={{ opacity: 0, y: 8 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
               aria-label="Cinematic tour"
-              className="pointer-events-auto w-full max-w-xl rounded-lg border border-rule bg-paper-raised px-4 pb-3 pt-2 shadow-panel"
+              className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-lg border border-rule bg-paper-raised px-4 pb-3 pt-3 shadow-panel"
+              // The card's top edge takes the colour of the current event's category.
+              style={{ boxShadow: `inset 0 6px 0 ${style.color}, var(--shadow-panel)` }}
             >
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-rule pb-2">
                 <p className="kicker flex w-full min-w-0 items-center gap-2 text-ink-muted sm:w-auto sm:flex-1">
                   <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{tourName ?? 'Cinematic tour'}</span>
+                  <span className="truncate">{tourName ?? 'Tour'}</span>
                   <span className="tnum shrink-0 text-ink-faint">
                     {step + 1} of {total}
                   </span>
@@ -268,27 +274,46 @@ export default function StoryMode({ events }: StoryModeProps) {
 
               {showVoiceSettings && <VoiceSettings showTest={false} />}
 
-              <p aria-live="polite" className="mt-2 font-serif text-lg font-semibold leading-snug text-ink" lang={speechLang}>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <span
+                  className="flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-paper-raised"
+                  style={{ background: style.color }}
+                >
+                  <CategoryMark category={current.category} size={11} color="#fbf9f4" />
+                  {style.label}
+                </span>
+                <span
+                  className="tnum rounded px-2 py-0.5 font-serif text-lg font-semibold leading-tight"
+                  style={{ background: style.soft, color: style.color }}
+                >
+                  {current.year}
+                </span>
+                {current.isMajor && <span className="text-xs font-semibold text-ink">Big event</span>}
+                {paused && <span className="kicker text-warn">Paused</span>}
+              </div>
+              <p aria-live="polite" className="mt-1.5 font-serif text-lg font-semibold leading-snug text-ink" lang={speechLang}>
                 <span className="sr-only">
-                  Event {step + 1} of {total}:{' '}
+                  Event {step + 1} of {total}, {style.label}, {current.year}:{' '}
                 </span>
                 {titleIn(current, speechLang)}
-                {paused && <span className="kicker ml-2 align-middle text-warn">Paused</span>}
               </p>
               <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-ink-muted" lang={speechLang}>
                 {storyIn(current, speechLang)}
               </p>
 
-              {/* One progress line for the whole tour; the running part fills as the stop plays */}
-              <div className="mt-3 h-0.5 bg-rule" aria-hidden="true">
+              {/* How far through the current stop the tour is */}
+              <div className="mt-2 h-1 overflow-hidden rounded-full bg-paper-sunk" aria-hidden="true">
                 <motion.div
                   key={`running-${step}-${useVoice}-${paused}`}
-                  className={`h-full ${paused ? 'bg-ink-faint' : 'bg-accent'}`}
-                  initial={{ width: `${(step / total) * 100}%` }}
-                  animate={{ width: paused ? `${(step / total) * 100}%` : `${((step + 1) / total) * 100}%` }}
+                  className="h-full rounded-full"
+                  style={{ background: paused ? 'var(--color-ink-faint)' : style.color }}
+                  initial={{ width: '0%' }}
+                  animate={{ width: paused ? '0%' : '100%' }}
                   transition={{ duration: paused ? 0 : estimateMs / 1000, ease: 'linear' }}
                 />
               </div>
+
+              <TourJourney stops={tourList} step={step} language={speechLang} onJump={setStep} />
             </motion.section>
           ) : (
             <motion.div

@@ -24,19 +24,18 @@ export default function TourDetails({ event, language }: { event: HistoricalEven
       transition={{ duration: 0.25, ease: 'easeOut' }}
       aria-label="Event photo and documentation"
       style={{ top: 'calc(var(--topbar-offset, 7rem) + 0.75rem)' }}
-      className="pointer-events-auto absolute bottom-[15rem] right-3 z-30 hidden w-[min(22rem,38vw)] flex-col overflow-hidden rounded-lg border border-rule bg-paper-raised shadow-panel md:flex xl:bottom-4"
+      className="pointer-events-auto absolute bottom-[17rem] right-3 z-30 hidden w-[min(22rem,38vw)] flex-col overflow-hidden rounded-lg border border-rule bg-paper-raised shadow-panel md:flex xl:bottom-4"
     >
+      {/* Coloured header: the category of this stop at a glance */}
+      <div className="flex items-center justify-between gap-2 px-5 py-2.5 text-paper-raised" style={{ background: style.color }}>
+        <span className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider">
+          <CategoryMark category={event.category} size={14} color="#fbf9f4" />
+          {style.label}
+        </span>
+        <span className="tnum font-serif text-2xl font-semibold leading-none">{event.year}</span>
+      </div>
       <div className="space-y-4 overflow-y-auto p-5">
-        <p className="kicker flex flex-wrap items-center gap-x-2 text-ink-muted">
-          <span className={`flex items-center gap-1.5 ${style.text}`}>
-            <CategoryMark category={event.category} size={10} />
-            {style.label}
-          </span>
-          <span aria-hidden="true" className="text-rule-strong">/</span>
-          <span className="tnum">{event.year}</span>
-          <span aria-hidden="true" className="text-rule-strong">/</span>
-          <span>{event.region}</span>
-        </p>
+        <p className="kicker text-ink-muted">{event.region}</p>
 
         <div>
           <h2 className="font-serif text-2xl font-semibold leading-tight text-ink" lang={language}>
@@ -47,7 +46,11 @@ export default function TourDetails({ event, language }: { event: HistoricalEven
 
         <EventPhoto event={event} />
 
-        <p className="font-serif text-[17px] leading-relaxed text-ink" lang={language}>
+        <p
+          className="rounded-md border-l-4 p-3 font-serif text-[17px] leading-relaxed text-ink"
+          style={{ background: style.soft, borderColor: style.color }}
+          lang={language}
+        >
           {storyIn(event, language)}
         </p>
 

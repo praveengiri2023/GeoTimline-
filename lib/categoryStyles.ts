@@ -18,13 +18,15 @@ export interface CategoryStyle {
   color: string;
   /** Tailwind text class with the same colour */
   text: string;
+  /** Pale tint of the colour, for backgrounds behind ink text */
+  soft: string;
 }
 
 export const CATEGORY_STYLES: Record<Category, CategoryStyle> = {
-  war: { label: 'War', Icon: Swords, shape: 'square', color: '#9b3426', text: 'text-cat-war' },
-  science: { label: 'Science', Icon: FlaskConical, shape: 'circle', color: '#2c6473', text: 'text-cat-science' },
-  politics: { label: 'Politics', Icon: Landmark, shape: 'triangle', color: '#80541a', text: 'text-cat-politics' },
-  culture: { label: 'Culture', Icon: Palette, shape: 'diamond', color: '#6b4a86', text: 'text-cat-culture' },
+  war: { label: 'War', Icon: Swords, shape: 'square', color: '#9b3426', text: 'text-cat-war', soft: '#f6e3df' },
+  science: { label: 'Science', Icon: FlaskConical, shape: 'circle', color: '#2c6473', text: 'text-cat-science', soft: '#dfedf0' },
+  politics: { label: 'Politics', Icon: Landmark, shape: 'triangle', color: '#80541a', text: 'text-cat-politics', soft: '#f3e8d5' },
+  culture: { label: 'Culture', Icon: Palette, shape: 'diamond', color: '#6b4a86', text: 'text-cat-culture', soft: '#ebe3f2' },
 };
 
 /**
