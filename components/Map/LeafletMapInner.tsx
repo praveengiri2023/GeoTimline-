@@ -16,7 +16,7 @@ import {
 } from 'react-leaflet';
 import type { Feature } from 'geojson';
 import { boundaryForEvent, type BoundaryData, type EventBoundary } from '@/lib/boundaries';
-import { CATEGORY_STYLES } from '@/lib/categoryStyles';
+import { CATEGORY_STYLES, categoryMarkSvg } from '@/lib/categoryStyles';
 import type { Category, HistoricalEvent } from '@/types/event';
 
 export interface LeafletMapInnerProps {
@@ -60,7 +60,9 @@ const SATELLITE_ATTRIBUTION =
 /**
  * Icon cache: one icon per category x size x selected state (16 in total),
  * shared by all markers, so scrubbing never rebuilds marker DOM.
- * Markers are plain HTML/CSS (an emoji in a coloured bubble): no image files.
+ * Markers are inline SVG shapes (square, circle, triangle, diamond) with a
+ * paper-coloured outline. Major events are larger; nothing pulses.
+ * The icon box is larger than the shape so the mark is easy to tap.
  */
 const iconCache = new Map<string, L.DivIcon>();
 
@@ -69,18 +71,17 @@ function getIcon(category: Category, isMajor: boolean, isSelected: boolean): L.D
   const cached = iconCache.get(key);
   if (cached) return cached;
 
-  const size = isMajor ? 60 : 42;
-  const rings = isMajor
-    ? '<span class="bubble-ring"></span><span class="bubble-ring bubble-ring-delay"></span>'
-    : '';
+  const box = isMajor ? 34 : 28; // touch target
+  const mark = isMajor ? 22 : 15; // drawn shape
+  const ring = mark + 14;
   const icon = L.divIcon({
     className: 'geo-divicon',
     html:
-      `<div class="geo-bubble ${isMajor ? 'geo-bubble-major' : 'geo-bubble-minor'} cat-${category}${isSelected ? ' is-selected' : ''}">` +
-      rings +
-      `<span class="bubble-face">${CATEGORY_STYLES[category].emoji}</span></div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+      `<div class="geo-mark${isSelected ? ' is-selected' : ''}" style="--ring:${ring}px">` +
+      categoryMarkSvg(category, mark, '#fbf9f4', isMajor ? 2.6 : 3) +
+      '</div>',
+    iconSize: [box, box],
+    iconAnchor: [box / 2, box / 2],
   });
   iconCache.set(key, icon);
   return icon;
@@ -177,7 +178,7 @@ function MapController({
   return null;
 }
 
-/** Dashed, softly filled outline of the state/province, with its name. */
+/** Thin dashed, lightly filled outline of the state/province, with its name. */
 function RegionOutline({ boundary, color }: { boundary: EventBoundary; color: string }) {
   const feature = useMemo<Feature>(
     () => ({ type: 'Feature', properties: {}, geometry: boundary.geometry }),
@@ -185,22 +186,21 @@ function RegionOutline({ boundary, color }: { boundary: EventBoundary; color: st
   );
   return (
     <>
-      {/* White halo underneath keeps the outline readable on any basemap. */}
+      {/* Paper-coloured halo underneath keeps the outline readable on any basemap. */}
       <GeoJSON
         key={`${boundary.id}-halo`}
         data={feature}
-        style={{ color: '#ffffff', weight: 9, opacity: 0.6, fill: false, interactive: false }}
+        style={{ color: '#fbf9f4', weight: 6, opacity: 0.85, fill: false, interactive: false }}
       />
       <GeoJSON
         key={boundary.id}
         data={feature}
         style={{
-          className: 'geo-region',
           color,
-          weight: 4,
-          dashArray: '10 7',
+          weight: 2.5,
+          dashArray: '6 4',
           fillColor: color,
-          fillOpacity: 0.26,
+          fillOpacity: 0.12,
           interactive: false,
         }}
       onEachFeature={(_feature, layer) => {
@@ -243,12 +243,10 @@ const EventMarker = memo(function EventMarker({ event, isSelected, onSelectEvent
       riseOnHover
       zIndexOffset={isSelected ? 1000 : 0}
     >
-      <Tooltip direction="top" offset={[0, event.isMajor ? -26 : -18]} opacity={1}>
-        <span className="geo-popup-title">
-          {CATEGORY_STYLES[event.category].emoji} {event.title}
-        </span>
+      <Tooltip direction="top" offset={[0, event.isMajor ? -14 : -10]} opacity={1}>
+        <span className="geo-popup-title">{event.title}</span>
         <span className="geo-popup-meta">
-          {event.dateString} · {event.country}
+          {CATEGORY_STYLES[event.category].label} · {event.dateString} · {event.country}
         </span>
       </Tooltip>
     </Marker>
@@ -272,7 +270,7 @@ export default function LeafletMapInner({
     [boundaries, selectedEventId]
   );
   const selectedCategory = events.find((e) => e.id === selectedEventId)?.category;
-  const outlineColor = selectedCategory ? CATEGORY_STYLES[selectedCategory].color : '#22d3ee';
+  const outlineColor = selectedCategory ? CATEGORY_STYLES[selectedCategory].color : '#1c1915';
 
   return (
     <MapContainer
@@ -288,16 +286,16 @@ export default function LeafletMapInner({
       style={{ width: '100%', height: '100%' }}
     >
       <LayersControl position="bottomleft" collapsed={false}>
-        <LayersControl.BaseLayer checked name="🗺️ Colourful map">
+        <LayersControl.BaseLayer checked name="Colourful">
           <TileLayer url={TOPO_URL} attribution={TOPO_ATTRIBUTION} maxNativeZoom={18} />
         </LayersControl.BaseLayer>
-        <LayersControl.BaseLayer name="🛣️ Street map">
+        <LayersControl.BaseLayer name="Street">
           <TileLayer url={OSM_URL} attribution={OSM_ATTRIBUTION} maxNativeZoom={19} />
         </LayersControl.BaseLayer>
-        <LayersControl.BaseLayer name="🛰️ Satellite">
+        <LayersControl.BaseLayer name="Satellite">
           <TileLayer url={SATELLITE_URL} attribution={SATELLITE_ATTRIBUTION} maxNativeZoom={18} />
         </LayersControl.BaseLayer>
-        <LayersControl.BaseLayer name="🌙 Dark map">
+        <LayersControl.BaseLayer name="Dark">
           <TileLayer
             url={OSM_URL}
             attribution={OSM_ATTRIBUTION}
@@ -318,7 +316,7 @@ export default function LeafletMapInner({
       {route && route.length > 1 && (
         <Polyline
           positions={route}
-          pathOptions={{ color: '#fde047', weight: 3, opacity: 0.85, dashArray: '2 9', lineCap: 'round', interactive: false }}
+          pathOptions={{ color: '#1c1915', weight: 2, opacity: 0.8, dashArray: '1 7', lineCap: 'round', interactive: false }}
         />
       )}
 
