@@ -86,7 +86,7 @@ describe('sanitize', () => {
   it('accepts every event in the shipped static data', () => {
     const data: unknown = JSON.parse(readFileSync('public/data/events.json', 'utf8'));
     const events = sanitize(data, 'static');
-    expect(events).toHaveLength(133);
-    expect(events.filter((e) => e.indiaRelated)).toHaveLength(74);
+    expect(events).toHaveLength(162);
+    expect(events.filter((e) => e.indiaRelated)).toHaveLength(100);
   });
 });
