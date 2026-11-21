@@ -2,13 +2,14 @@
 
 import 'leaflet/dist/leaflet.css';
 
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   GeoJSON,
   LayersControl,
   MapContainer,
   Marker,
+  CircleMarker,
   Polyline,
   TileLayer,
   Tooltip,
@@ -18,6 +19,7 @@ import type { Feature } from 'geojson';
 import { boundaryForEvent, type BoundaryData, type EventBoundary } from '@/lib/boundaries';
 import { CATEGORY_STYLES, categoryMarkSvg } from '@/lib/categoryStyles';
 import { spokenLanguage, titleIn } from '@/lib/narration';
+import { spreadPoints } from '@/lib/spread';
 import { useTimelineStore } from '@/store/useTimelineStore';
 import type { Category, HistoricalEvent } from '@/types/event';
 
@@ -68,16 +70,23 @@ const SATELLITE_ATTRIBUTION =
  */
 const iconCache = new Map<string, L.DivIcon>();
 
-function getIcon(category: Category, isMajor: boolean, isSelected: boolean, touring = false): L.DivIcon {
+/** Below this zoom (the whole-world view) markers are drawn smaller, so crowded areas stay readable. */
+const SMALL_MARKER_ZOOM = 4;
+
+/** Badge radius in pixels, matching getIcon(); used to keep markers from overlapping. */
+export const badgeRadius = (isMajor: boolean, small: boolean): number => (small ? (isMajor ? 12 : 9) : isMajor ? 19 : 14);
+
+function getIcon(category: Category, isMajor: boolean, isSelected: boolean, touring = false, small = false): L.DivIcon {
   const spotlight = isSelected && touring;
-  const key = `${category}-${isMajor ? 'major' : 'minor'}-${isSelected ? 'selected' : 'idle'}${spotlight ? '-tour' : ''}`;
+  const compact = small && !spotlight && !isSelected;
+  const key = `${category}-${isMajor ? 'major' : 'minor'}-${isSelected ? 'selected' : 'idle'}${spotlight ? '-tour' : ''}${compact ? '-small' : ''}`;
   const cached = iconCache.get(key);
   if (cached) return cached;
 
   // The stop the tour is showing is drawn much larger, with a ripple in its category colour.
-  const box = spotlight ? 64 : isMajor ? 44 : 36; // touch target
-  const badge = spotlight ? 50 : isMajor ? 38 : 28; // white round badge
-  const mark = spotlight ? 32 : isMajor ? 24 : 17; // coloured shape inside the badge
+  const box = spotlight ? 64 : compact ? (isMajor ? 30 : 24) : isMajor ? 44 : 36; // touch target
+  const badge = spotlight ? 50 : compact ? (isMajor ? 24 : 18) : isMajor ? 38 : 28; // white round badge
+  const mark = spotlight ? 32 : compact ? (isMajor ? 15 : 11) : isMajor ? 24 : 17; // coloured shape inside the badge
   const ring = badge + 12;
   const icon = L.divIcon({
     className: 'geo-divicon',
@@ -262,19 +271,22 @@ function RegionOutline({ boundary, color, touring }: { boundary: EventBoundary; 
 
 interface EventMarkerProps {
   event: HistoricalEvent;
+  /** Where the marker is drawn: the real location, or fanned out next to it */
+  position: [number, number];
   isSelected: boolean;
   /** true for the stop the tour is showing: bigger marker and a permanent callout */
   touring: boolean;
   /** Title in the visitor's language, for the tour callout */
   calloutTitle: string;
+  /** Draw the smaller marker (whole-world zoom) */
+  small: boolean;
   onSelectEvent: (event: HistoricalEvent) => void;
 }
 
 /** Memoized so unchanged markers skip rendering while the timeline moves. */
-const EventMarker = memo(function EventMarker({ event, isSelected, touring, calloutTitle, onSelectEvent }: EventMarkerProps) {
-  const position = useMemo<[number, number]>(() => [event.lat, event.lng], [event.lat, event.lng]);
+const EventMarker = memo(function EventMarker({ event, position, isSelected, touring, calloutTitle, small, onSelectEvent }: EventMarkerProps) {
   const spotlight = isSelected && touring;
-  const icon = getIcon(event.category, event.isMajor, isSelected, touring);
+  const icon = getIcon(event.category, event.isMajor, isSelected, touring, small);
   const style = CATEGORY_STYLES[event.category];
   const eventHandlers = useMemo(
     () => ({ click: () => onSelectEvent(event) }),
@@ -309,6 +321,93 @@ const EventMarker = memo(function EventMarker({ event, isSelected, touring, call
     </Marker>
   );
 });
+
+/**
+ * Draws every event. Events that happened in (almost) the same place, such as
+ * the many in Delhi, would hide each other, so they are fanned out around the
+ * real spot, with a thin line back to it and a dot marking the spot itself.
+ * The layout is redone after every zoom, so markers never overlap.
+ */
+function SpreadMarkers({
+  events,
+  selectedEventId,
+  touring,
+  language,
+  onSelectEvent,
+}: {
+  events: HistoricalEvent[];
+  selectedEventId: string | null;
+  touring: boolean;
+  language: 'en' | 'hi';
+  onSelectEvent: (event: HistoricalEvent) => void;
+}) {
+  const map = useMap();
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  useEffect(() => {
+    const update = () => setZoom(map.getZoom());
+    map.on('zoomend', update);
+    return () => {
+      map.off('zoomend', update);
+    };
+  }, [map]);
+
+  const small = zoom < SMALL_MARKER_ZOOM;
+  const layout = useMemo(() => {
+    const pixels = events.map((e) => {
+      const p = map.project([e.lat, e.lng], zoom);
+      const enlarged = e.id === selectedEventId;
+      return { id: e.id, x: p.x, y: p.y, r: enlarged ? (touring ? 26 : 20) : badgeRadius(e.isMajor, small) };
+    });
+    const spread = spreadPoints(pixels, small ? 20 : 30, small ? 26 : 40);
+    const positions = new Map<string, [number, number]>();
+    const legs: Array<[[number, number], [number, number]]> = [];
+    const hubs = new Map<string, [number, number]>();
+    for (const e of events) {
+      const s = spread.get(e.id);
+      if (!s || !s.moved) {
+        positions.set(e.id, [e.lat, e.lng]);
+        continue;
+      }
+      const at = map.unproject([s.x, s.y], zoom);
+      const hub = map.unproject([s.cx, s.cy], zoom);
+      positions.set(e.id, [at.lat, at.lng]);
+      legs.push([[hub.lat, hub.lng], [at.lat, at.lng]]);
+      hubs.set(`${Math.round(s.cx)},${Math.round(s.cy)}`, [hub.lat, hub.lng]);
+    }
+    return { positions, legs, hubs: [...hubs.values()] };
+  }, [events, zoom, map, small, selectedEventId, touring]);
+
+  return (
+    <>
+      {layout.legs.length > 0 && (
+        <Polyline
+          positions={layout.legs}
+          pathOptions={{ color: '#1c1915', weight: 1.5, opacity: 0.55, interactive: false }}
+        />
+      )}
+      {layout.hubs.map((hub) => (
+        <CircleMarker
+          key={`${hub[0]},${hub[1]}`}
+          center={hub}
+          radius={4}
+          pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#1c1915', fillOpacity: 1, interactive: false }}
+        />
+      ))}
+      {events.map((event) => (
+        <EventMarker
+          key={event.id}
+          event={event}
+          position={layout.positions.get(event.id) ?? [event.lat, event.lng]}
+          isSelected={event.id === selectedEventId}
+          touring={touring && event.id === selectedEventId}
+          calloutTitle={event.id === selectedEventId ? titleIn(event, spokenLanguage(event, language)) : event.title}
+          small={small}
+          onSelectEvent={onSelectEvent}
+        />
+      ))}
+    </>
+  );
+}
 
 export default function LeafletMapInner({
   events,
@@ -382,16 +481,13 @@ export default function LeafletMapInner({
 
       {boundary && <RegionOutline boundary={boundary} color={outlineColor} touring={touring} />}
 
-      {events.map((event) => (
-        <EventMarker
-          key={event.id}
-          event={event}
-          isSelected={event.id === selectedEventId}
-          touring={touring && event.id === selectedEventId}
-          calloutTitle={event.id === selectedEventId ? titleIn(event, spokenLanguage(event, language)) : event.title}
-          onSelectEvent={onSelectEvent}
-        />
-      ))}
+      <SpreadMarkers
+        events={events}
+        selectedEventId={selectedEventId}
+        touring={touring}
+        language={language}
+        onSelectEvent={onSelectEvent}
+      />
     </MapContainer>
   );
 }
