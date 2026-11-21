@@ -10,7 +10,7 @@ How to use this: say the **Short answer** out loud, then go into the **If they p
 
 **If they push:**
 - `ssr: false` is only allowed inside a Client Component, which is why `WorldMap.tsx` starts with `'use client'`.
-- It also code-splits Leaflet out of the initial bundle, so the page shell loads first and a radar-style skeleton ("Initializing Satellite Map Layer...") shows while the map chunk downloads.
+- It also code-splits Leaflet out of the initial bundle, so the page shell loads first and a plain "Loading the map…" placeholder shows while the map chunk downloads.
 - Server-rendering a map has no benefit anyway: it needs a measured DOM container and the tiles are fetched by the browser.
 - Alternative: a manual `useEffect` with `import('leaflet')`. `next/dynamic` is cleaner and gives a built-in loading fallback.
 
@@ -37,13 +37,13 @@ How to use this: say the **Short answer** out loud, then go into the **If they p
 
 ## Q3. What happens with 10,000 events? How would you scale this?
 
-**Short answer:** The filter itself is cheap, even at 10,000 items. The real bottleneck is that every marker is a DOM node, and 10,000 of them (plus pulsing rings) would be slow. I'd move to clustering and canvas rendering, and move filtering to the server.
+**Short answer:** The filter itself is cheap, even at 10,000 items. The real bottleneck is that every marker is a DOM node, and 10,000 of them would be slow. I'd move to clustering and canvas rendering, and move filtering to the server.
 
 **If they push:**
 
 | Problem | Fix |
 |---|---|
-| 10,000 DOM markers | Cluster markers by zoom level (supercluster or `leaflet.markercluster`), and render with canvas (`preferCanvas` plus `L.circleMarker`) instead of DOM icons. Pulsing beacons only for the top-tier events. |
+| 10,000 DOM markers | Cluster markers by zoom level (supercluster or `leaflet.markercluster`), and render with canvas (`preferCanvas` plus `L.circleMarker`) instead of DOM icons; keep the shaped SVG icons only for the top-tier events. |
 | Shipping all data to the browser | The `/api/events` route already accepts `year`, `region`, `category` and `q`; add a bounding-box parameter so the client only loads what is in view, and paginate. |
 | Slow queries | SQLite already has indexes on `year`, `region` and `category`. At this scale move to PostgreSQL + PostGIS for a spatial index and concurrent writes. |
 | Slider firing hundreds of updates | Debounce or `useDeferredValue` on the year, and pre-bucket events by year so lookup is O(1) per year instead of an O(n) scan. |
@@ -65,7 +65,7 @@ Clustering libraries would be new dependencies, which is why they are not in the
 - **Cost and access:** Google Maps needs a billing-enabled project and key. Mapbox GL needs an account token and has usage-based pricing. A student project shouldn't depend on a credit card or quota.
 - **Size:** Leaflet's core is about 42 KB of JS.
 - **Fit:** Mapbox and Google shine at WebGL vector maps, 3D terrain, routing and Street View. None of that is required here.
-- **Customization:** `L.divIcon` lets me build markers from plain HTML/CSS, which is what makes the pulsing beacons possible.
+- **Customization:** `L.divIcon` lets me build markers from plain HTML and inline SVG, which is how each category gets its own shape (square, circle, triangle, diamond).
 - **Honest trade-off:** Leaflet uses raster tiles and DOM markers, so it is weaker for very large datasets or 3D. If requirements grew, I'd move to MapLibre GL, the open-source fork of Mapbox GL, without changing the app's state architecture.
 - **Basemap:** the map offers Dark, Street and Satellite. All are free and need no key: OpenStreetMap tiles (the dark one is recolored with a CSS filter) and Esri World Imagery. I originally used CARTO's dark tiles, but they now require an API key, so I switched; the tile source is one constant in `LeafletMapInner.tsx`.
 
@@ -73,19 +73,18 @@ Clustering libraries would be new dependencies, which is why they are not in the
 
 ---
 
-## Q5. How is the marker pulsing animation implemented without blocking the main JS thread?
+## Q5. How are the markers drawn, and why don't they animate?
 
-**Short answer:** It is pure CSS. A `@keyframes pulse-ring` animation changes only `transform` and `opacity`. No JavaScript runs per frame, and browsers can animate those two properties on the compositor (GPU) thread, so the pulse stays smooth even while JS is busy with a `flyTo`.
+**Short answer:** Each marker is an `L.divIcon` with a small inline SVG shape: square for war, circle for science, triangle for politics, diamond for culture. Major events are drawn larger. Nothing pulses; the only change is a solid ink ring around the selected event. Shapes plus colour mean the categories still read for colour-blind visitors, and a still map is calmer to read.
 
 **If they push:**
-- **How it is built:** each major marker is an `L.divIcon` made from an HTML string with two ring `<span>` elements and a core dot. The rings scale from 0.3 to 1 while fading out. The second ring uses `animation-delay: 1.2s`, so the pulses overlap into a continuous beacon.
-- **Why transform and opacity:** animating `width`, `top` or `box-shadow` triggers layout or paint on every frame. Transform and opacity do not, so the animation doesn't force reflows.
-- **No JS loop:** the alternative, a `setInterval` or `requestAnimationFrame` loop updating styles, would compete with React and Leaflet for the main thread.
-- **Cheap by design:** only the 6 major events have rings (minor dots are static). Rings have `pointer-events: none` so they never intercept clicks. The glow on the core is a static `box-shadow`, not animated.
-- **Positioning:** Leaflet moves the marker wrapper with its own transform, so all effects (hover scale, selected state, pulse) are applied to inner elements, never the wrapper.
-- **Known improvement:** respecting `prefers-reduced-motion` for users who disable animation.
+- **Icon cache:** there are only 16 distinct icons (4 categories x major/minor x selected/idle), built once and shared by every marker, so moving the timeline never rebuilds marker DOM.
+- **Touch target:** the icon box (28 or 34 px) is larger than the drawn shape (15 or 22 px), so markers are easier to tap than they look. The Events list offers the same events as full-width rows.
+- **Why I removed the pulsing beacons:** looping animation competes with the content and can bother people with motion sensitivity. The app now also honours `prefers-reduced-motion` (CSS media query plus Framer Motion's `reducedMotion="user"`).
+- **Performance:** with no animation there is no per-frame work at all. Hover feedback is a 150 ms CSS `transform`, which the browser composites without layout.
+- **Positioning:** Leaflet moves the marker wrapper with its own transform, so hover scale and the selection ring are applied to inner elements, never the wrapper.
 
-**Show:** `.beacon-major`, `.beacon-ring` and `@keyframes pulse-ring` in `app/globals.css`.
+**Show:** `getIcon()` in `components/Map/LeafletMapInner.tsx`, `categoryMarkSvg()` in `lib/categoryStyles.ts`, and `.geo-mark` in `app/globals.css`.
 
 ---
 
@@ -95,14 +94,14 @@ Clustering libraries would be new dependencies, which is why they are not in the
 - **SQLite on serverless:** the database is a read-only file bundled with the API route. That works because the app never writes at runtime (sql.js loads the file into memory); for writes or user-submitted events you would use a hosted database. If the API fails, the client falls back to a static JSON copy generated by the same seed script.
 - **Why the filter is cumulative (`year <= selected`):** with 15 events over 95 years, an exact-year match would leave the map empty most years. The badge says "through 1945" to stay honest.
 - **Moon landing marker:** placed at the launch site (Kennedy Space Center), since the landing site isn't on Earth.
-- **No automated tests yet:** I verified the app with TypeScript, ESLint, a production build and a scripted browser run. Next steps would be unit tests for the validators and Playwright tests in CI.
+- **Tests:** Vitest unit tests cover the event validators, the API parameter checks and the Wikipedia URL checks (`npm test`), and GitHub Actions runs lint, type-check, tests, build and `npm audit` on every push. There are no browser (Playwright) tests yet; that is the next step.
 
 ## 60-second demo script
 
 1. "This is GeoTimeline: the 20th century on an interactive map, focused on India." Open the page; it starts at 1947 with the India focus on.
-2. Drag the slider from 1900 to 1969. "Events appear as their year passes. Cyan beacons are major events, amber dots minor."
-3. Filter by Science, then switch off **India focus**. "Filters and the count badge update together, and the camera flies out to the world."
-4. Click the Moon Landing beacon. "The camera flies there and the drawer opens with the full story." Close it.
+2. Drag the slider from 1900 to 1969. "Events appear as their year passes. Each subject has its own shape; bigger shapes are major events."
+3. Filter by Science, then switch off **India focus**. "Filters and the event count update together, and the camera flies out to the world."
+4. Click the Moon Landing marker. "The camera flies there and the drawer opens with the full story." Close it.
 5. Click **Cinematic Tour: India** and let it run for two landmarks (Jallianwala Bagh, Salt March). "This is the guided mode." Click **Exit Tour**.
 6. Open DevTools at 375 px width. "On mobile the drawer becomes a bottom sheet and the controls are touch-sized."
 

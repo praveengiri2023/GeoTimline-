@@ -6,24 +6,23 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS, Leaflet, Framer Motio
 
 ## Key Features
 
-- **Branding:** the GeoTimeline logo (headphones around a landmark pin, with a gold orbit and hourglass) is shown on a light badge in the top bar, on the welcome card and as the browser-tab icon. The top bar is a single slim row of controls (no count badge or legend): the number of events is shown on the Events list and on the Cinematic Tour button.
+- **Design:** a paper-and-ink look, styled like a printed history atlas: warm off-white panels with hairline rules, Newsreader serif headlines, Source Sans 3 for the interface and Noto Sans Devanagari for Hindi. Every category has a colour *and* a shape, so colour is never the only signal. All text passes WCAG 2.2 AA contrast (`npm run check:contrast`). Design decisions and tokens: [`docs/DESIGN.md`](docs/DESIGN.md).
+- **Branding:** the GeoTimeline logo (headphones around a landmark pin, with a gold orbit and hourglass) appears in the top bar, on the welcome card and as the browser-tab icon. The top bar is one slim row of grouped controls; the number of events is printed on the Events list ("34 events") and on the Cinematic Tour button ("34 stops").
 - **Real world map** with four free, key-free basemaps: Colourful (Esri topographic), Street (OpenStreetMap), Satellite (Esri imagery) and Dark (OpenStreetMap recolored). Smooth camera transitions.
 - **State outline highlight:** clicking any event (marker, list, arrows or tour) flies the camera to the state, province or district where it happened and draws its dashed, coloured outline with a name label. Outlines come from Natural Earth (public domain) and are present-day boundaries, simplified, for orientation only.
-- **Built for kids:** big emoji bubble markers (🛡️ war, 🔬 science, 🏛️ politics, 🎭 culture), a short "Story time" for every event written in simple words, a **Read aloud** button, a welcome guide, earlier/later event buttons, and one-tap year windows such as "Freedom struggle".
+- **Built for kids:** clear shaped markers (■ war, ● science, ▲ politics, ◆ culture), a short "Story time" for every event written in simple words, a **Read aloud** button, a welcome guide, earlier/later event buttons, and one-tap year windows such as "Freedom struggle".
 - **Year range filter:** a two-handle slider sets both a lower and an upper year limit (default 1900 to 1947). Play grows the window forward one year every 800 ms.
 - **Cinematic Tour of everything on the map:** it visits every event currently shown, in order of year, with or without filters (try India focus + Major for a short tour, or no filters at all for all 133). It reads **only the event title and its description**, in **English or Hindi**, with one short pause between them. A **Pause / Resume** button stops the voice and the timer at any moment (the camera stays on the current event; **Resume** replays that stop from its beginning), previous/next buttons let you skip (also while paused), and a Voice on/off and a settings button (language, voice, speed) sit in the tour panel. A **photo and documentation panel** (Wikipedia photo, story, date, place and the full description) appears in the right-hand corner during the tour.
 - **Major / Minor filter:** show only major events, only minor events, or both, in the top bar (also `?importance=major|minor` in the API).
-- **Custom tours:** press **🧭 Tours** in the top bar (it opens a small drop-down under the bar, so nothing floats over the map), then **Create tour**. In the pop-up you name the tour, pick events one by one (search, or India-only), reorder them with the arrow buttons or **Sort by year**, and press **Create tour**. Saved tours are listed in the drop-down, where you can **find** one by name, **play** it, **edit** it (rename, add, remove, reorder) or **delete** it (with a confirmation). While a custom tour plays, the map shows only its stops joined by a dotted route line, with the same voice, Hindi option and photo and documentation panel as the normal tour. Tours are saved in the browser (localStorage), so they stay on that device and browser; there is no account.
-- **Clear map while you read:** the timeline bar is small by default (Quick years expands it, Smaller shrinks it) and steps aside during the tour; the map is never dimmed; the events list folds to its title bar when an event opens; and the camera frames the highlighted state so the drawer, bars and list never cover it. On phones the bottom sheet can be shrunk with "See map".
-- **Map always visible:** the timeline bar is small by default (expand it for quick year windows) and is hidden during the tour; the events list folds away when an event opens; nothing dims the map; and the camera frames the highlighted state in the space left free by the top bar, the drawer and the timeline bar. On phones the bottom sheet can shrink to a strip with one tap.
+- **Custom tours:** press **Tours** in the top bar (it opens a small drop-down under the bar, so nothing floats over the map), then **Create tour**. In the pop-up you name the tour, pick events one by one (search, or India-only), reorder them with the arrow buttons or **Sort by year**, and press **Create tour**. Saved tours are listed in the drop-down, where you can **find** one by name, **play** it, **edit** it (rename, add, remove, reorder) or **delete** it (with a confirmation). While a custom tour plays, the map shows only its stops joined by a dotted route line, with the same voice, Hindi option and photo and documentation panel as the normal tour. Tours are saved in the browser (localStorage), so they stay on that device and browser; there is no account.
+- **Clear map while you read:** the timeline bar is small by default (Quick years expands it, Smaller shrinks it) and is hidden during the tour; the map is never dimmed; the events list folds to its title bar when an event opens; and the camera frames the highlighted state in the space left free by the top bar, the drawer and the timeline bar. On phones the bottom sheet shrinks to a strip with "Show map".
 - **India focus (on by default):** the map opens on India and shows only India-related events (freedom struggle, wars, science, politics, culture and Indians abroad). One click on the **India focus** button switches to world history and flies the camera to the whole globe.
 - **SQLite database** with 133 curated events from 1900 to 1999 (the 20th century only), 74 of them India-related. Every event has a `kid_story`, a Hindi title and a Hindi story. About half of the India entries were added from Wikipedia's *Timeline of Indian history* (Champaran, Non-Cooperation, Chauri Chaura, the Poona Pact, the Lahore Resolution, Hyderabad, Sikkim, the Odisha cyclone and more).
-- **Interactive events:** markers (11 pulsing cyan beacons for major events, amber dots for minor ones) show a hover tooltip and open the detail drawer on click. A searchable **Events list** panel does the same, so events are always reachable even when markers overlap.
-- **Filters:** region, category (War, Science, Politics, Culture) and free-text search, with a live count badge.
-- **Event detail drawer:** right-hand panel on desktop, 70vh bottom sheet on mobile, with a photo and article link loaded live from Wikipedia.
-- **Cinematic Tour: India:** automated 5-landmark presentation (Jallianwala Bagh 1919, Salt March 1930, Independence 1947, the Constitution 1950, Economic Liberalisation 1991) with a progress indicator and instant Exit.
+- **Interactive events:** markers (larger shapes for major events, smaller ones for minor events; the selected event gets an ink ring) show a hover tooltip and open the detail drawer on click. A searchable **Events list** panel does the same, so events are always reachable even when markers overlap.
+- **Filters:** region, category (War, Science, Politics, Culture) and free-text search, with a live count.
+- **Event detail drawer:** laid out like a magazine page: a kicker line (category, year, region), serif headline, one-sentence summary, the story with Read aloud, a captioned Wikipedia photo with credit and article link, and the facts in a ruled list. Right-hand panel on desktop, bottom sheet on phones.
 - **Resilient data layer:** every record is validated; if the database API fails, the app falls back to a static JSON copy generated from the same seed.
-- **Responsive and accessible:** touch-friendly controls, keyboard focus, ARIA labels, Escape to close the drawer or exit the tour.
+- **Responsive and accessible:** 44 px touch targets on phones, a visible focus ring on every control, ARIA labels, Escape to close the drawer or exit the tour, and reduced motion when the device asks for it (no looping animations at any time).
 
 ## Architecture
 
@@ -105,11 +104,11 @@ Queries use bound parameters, so user input is never concatenated into SQL.
 |---|---|---|
 | Framework | Next.js (App Router) + TypeScript | File-based routing and API routes in one project, one-command Vercel deployment, strict typing for the event schema. |
 | Database | SQLite (`sql.js`, WebAssembly) | Zero-setup, file-based, free, real SQL with constraints and indexes, and no native build step. A read-only dataset of this size needs no database server. |
-| Styling | Tailwind CSS | Utility classes keep the glassmorphism HUD consistent. |
+| Styling | Tailwind CSS v4 | Design tokens in one `@theme` block (`app/globals.css`) generate the colour, type and radius classes, so every panel uses the same paper-and-ink system. |
 | Map | Leaflet + react-leaflet | See below. |
 | Tiles | OpenStreetMap, Esri World Imagery | See below. |
 | State | Zustand | See below. |
-| Motion | Framer Motion | Spring-based drawer and HUD transitions with exit animations. |
+| Motion | Framer Motion | Short ease-out drawer and panel transitions with exit animations; `reducedMotion="user"` respects the OS setting. |
 | Icons | lucide-react | Tree-shakeable SVG icons. |
 
 **Why Leaflet over Google Maps or Mapbox?**
@@ -127,7 +126,7 @@ The previously popular CARTO dark tiles now require an API key (the map shows an
 app/
   api/events/route.ts       REST API over the SQLite database
   error.tsx                 Error boundary ("Try again"), plus global-error.tsx and not-found.tsx
-  globals.css               Leaflet, marker, tooltip and skeleton styles
+  globals.css               Design tokens (@theme), Leaflet, marker, tooltip and slider styles
   layout.tsx
   page.tsx                  Dashboard assembly and reactive filtering
 components/
@@ -135,11 +134,12 @@ components/
     LeafletMapInner.tsx     Map, basemaps, markers, camera controller
     WorldMap.tsx            next/dynamic wrapper (ssr: false) + loading skeleton
   UI/
-    TopBar.tsx              Logo, region/category filters, count badge
+    TopBar.tsx              Logo, tours, India focus, Major/Minor, region and category filters
     EventList.tsx           Searchable, clickable list of events on the map
     TimelineScrubber.tsx    Play/pause, year readout, slider, quick jumps
     EventDrawer.tsx         Side drawer / mobile bottom sheet, Wikipedia photo
     StoryMode.tsx           Cinematic auto-tour
+    CategoryMark.tsx        Category shape (square, circle, triangle, diamond)
     CustomTours.tsx         Tours drop-down and the tour builder pop-up
 db/
   events.seed.json          Source data (133 events, 1900-1999, English and Hindi texts)
@@ -149,7 +149,7 @@ lib/
   data.ts                   getEvents(): API + validation + static fallback
   eventParams.ts            Validation of the /api/events query string
   safeUrls.ts               Checks for Wikipedia photo and article URLs
-  categoryStyles.ts         Shared category colors and icons
+  categoryStyles.ts         Category colours, shapes and icons
   customTours.ts            Custom-tour type and browser storage
 tests/                      Vitest unit tests (npm test)
 .github/                    CI workflow and Dependabot
@@ -163,6 +163,7 @@ public/data/
   events.json               Generated static fallback
   boundaries.json           Simplified state/province outlines (Natural Earth) for the highlight
 docs/
+  DESIGN.md                 Design system: tokens, type, components, motion, accessibility
   VIVA_PREPARATION.md       Examination defense notes
 ```
 
@@ -184,6 +185,7 @@ Open <http://localhost:3000>. The database file is included; run `npm run db:see
 | `npm run dev` | Start the development server |
 | `npm run db:seed` | Rebuild the SQLite database and static fallback from the seed file |
 | `npm run check` | Health check: reports outdated or missing data files and tells you the fix |
+| `npm run check:contrast` | WCAG AA contrast check of the design tokens |
 | `npm run lint` | Run ESLint |
 | `npm test` | Unit tests (Vitest): event validation, API parameters, Wikipedia URL checks |
 | `npx tsc --noEmit` | Type-check without emitting files |
