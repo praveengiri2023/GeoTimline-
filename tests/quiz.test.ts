@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { makeQuiz } from '@/lib/quiz';
+import { makeQuiz, makeQuizSet, summaryOf } from '@/lib/quiz';
 import { parseProgress } from '@/lib/progress';
 import type { HistoricalEvent } from '@/types/event';
 
@@ -44,6 +44,44 @@ describe('makeQuiz', () => {
       if (quiz.kind !== 'year') continue;
       for (const c of quiz.choices) if (c !== quiz.answer) expect(Math.abs(Number(c) - event.year)).toBeGreaterThanOrEqual(3);
     }
+  });
+});
+
+describe('makeQuizSet', () => {
+  it.each(['en', 'hi'] as const)('gives every event three answerable questions in %s', (lang) => {
+    for (const event of events) {
+      const set = makeQuizSet(event, india.length > 5 ? events : india, lang);
+      expect(set).toHaveLength(3);
+      expect(new Set(set.map((q) => q.kind)).size).toBe(3);
+      for (const q of set) {
+        expect(q.choices).toContain(q.answer);
+        expect(new Set(q.choices).size).toBe(q.choices.length);
+        expect(q.prompt.length).toBeGreaterThan(0);
+      }
+      expect(set[0].kind).toBe('what');
+      expect(set[0].answer).toBe(summaryOf(event, lang));
+    }
+  });
+
+  it('asks about what happened, not only about places', () => {
+    const kinds = new Set(events.flatMap((e) => makeQuizSet(e, events).map((q) => q.kind)));
+    expect(kinds).toEqual(new Set(['what', 'year', 'place', 'first', 'kind']));
+  });
+
+  it('marks the earlier event as the answer to "which happened first"', () => {
+    for (const event of events) {
+      const q = makeQuizSet(event, events).find((x) => x.kind === 'first');
+      if (!q) continue;
+      const years = q.choices.map((title) => events.find((e) => e.title === title)!.year);
+      expect(events.find((e) => e.title === q.answer)!.year).toBe(Math.min(...years));
+    }
+  });
+
+  it('uses Hindi text in Hindi', () => {
+    const event = events.find((e) => e.kidStoryHi.trim() !== '')!;
+    const [what] = makeQuizSet(event, events, 'hi');
+    expect(what.prompt).toBe('क्या हुआ था?');
+    expect(/[\u0900-\u097F]/.test(what.answer)).toBe(true);
   });
 });
 
