@@ -8,13 +8,14 @@
     "start": "next start",
     "lint": "next lint",
     "db:seed": "node scripts/seed.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "framer-motion": "^12.0.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.469.0",
-    "next": "^15.1.0",
+    "next": "15.5.29",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-leaflet": "^5.0.0",
@@ -30,8 +31,18 @@
     "@types/react-dom": "^19",
     "@types/sql.js": "^1.4.11",
     "eslint": "^9",
-    "eslint-config-next": "^15.1.0",
+    "eslint-config-next": "15.5.29",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "7.3.7",
+    "vitest": "4.1.12"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "overrides": {
+    "postcss": "8.5.32",
+    "minimatch@>=7.0.0 <11.0.1": "11.0.5",
+    "vite": "7.3.7"
   }
 }
