@@ -17,6 +17,8 @@ import {
 import type { Feature } from 'geojson';
 import { boundaryForEvent, type BoundaryData, type EventBoundary } from '@/lib/boundaries';
 import { CATEGORY_STYLES, categoryMarkSvg } from '@/lib/categoryStyles';
+import { spokenLanguage, titleIn } from '@/lib/narration';
+import { useTimelineStore } from '@/store/useTimelineStore';
 import type { Category, HistoricalEvent } from '@/types/event';
 
 export interface LeafletMapInnerProps {
@@ -66,19 +68,22 @@ const SATELLITE_ATTRIBUTION =
  */
 const iconCache = new Map<string, L.DivIcon>();
 
-function getIcon(category: Category, isMajor: boolean, isSelected: boolean): L.DivIcon {
-  const key = `${category}-${isMajor ? 'major' : 'minor'}-${isSelected ? 'selected' : 'idle'}`;
+function getIcon(category: Category, isMajor: boolean, isSelected: boolean, touring = false): L.DivIcon {
+  const spotlight = isSelected && touring;
+  const key = `${category}-${isMajor ? 'major' : 'minor'}-${isSelected ? 'selected' : 'idle'}${spotlight ? '-tour' : ''}`;
   const cached = iconCache.get(key);
   if (cached) return cached;
 
-  const box = isMajor ? 44 : 36; // touch target
-  const badge = isMajor ? 38 : 28; // white round badge
-  const mark = isMajor ? 24 : 17; // coloured shape inside the badge
+  // The stop the tour is showing is drawn much larger, with a ripple in its category colour.
+  const box = spotlight ? 64 : isMajor ? 44 : 36; // touch target
+  const badge = spotlight ? 50 : isMajor ? 38 : 28; // white round badge
+  const mark = spotlight ? 32 : isMajor ? 24 : 17; // coloured shape inside the badge
   const ring = badge + 12;
   const icon = L.divIcon({
     className: 'geo-divicon',
     html:
-      `<div class="geo-mark${isMajor ? ' is-major' : ''}${isSelected ? ' is-selected' : ''}" style="--ring:${ring}px;--badge:${badge}px">` +
+      `<div class="geo-mark${isMajor ? ' is-major' : ''}${isSelected ? ' is-selected' : ''}${spotlight ? ' is-touring' : ''}" style="--ring:${ring}px;--badge:${badge}px;--c:${CATEGORY_STYLES[category].color}">` +
+      (spotlight ? '<span class="geo-ripple"></span><span class="geo-ripple geo-ripple-late"></span>' : '') +
       `<span class="geo-badge">${categoryMarkSvg(category, mark, '#ffffff', 1.2)}</span>` +
       '</div>',
     iconSize: [box, box],
@@ -179,42 +184,77 @@ function MapController({
   return null;
 }
 
-/** Thin dashed, lightly filled outline of the state/province, with its name. */
-function RegionOutline({ boundary, color }: { boundary: EventBoundary; color: string }) {
+/** The whole world with holes cut out where the region is: dims everything else. */
+const WORLD_RING: Array<[number, number]> = [[-540, -85], [540, -85], [540, 85], [-540, 85], [-540, -85]];
+
+/**
+ * The spotlight gets its own SVG layer with a very large clip margin. With the
+ * default margin (10% of the view) the dimmed area shrinks to a small box while
+ * the camera zooms out during a flight between stops.
+ */
+let spotlightRenderer: L.SVG | null = null;
+const getSpotlightRenderer = (): L.SVG => (spotlightRenderer ??= L.svg({ padding: 4 }));
+
+function spotlightFeature(geometry: EventBoundary['geometry']): Feature {
+  const polygons =
+    geometry.type === 'MultiPolygon' ? geometry.coordinates : geometry.type === 'Polygon' ? [geometry.coordinates] : [];
+  const holes = polygons.map((poly) => poly[0]);
+  return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [WORLD_RING, ...holes] } };
+}
+
+/**
+ * The state or province where the event happened: a bold outline in the
+ * category colour on a white glow, a tinted fill and a coloured name label.
+ * During the tour everything outside the region is gently dimmed.
+ */
+function RegionOutline({ boundary, color, touring }: { boundary: EventBoundary; color: string; touring: boolean }) {
   const feature = useMemo<Feature>(
     () => ({ type: 'Feature', properties: {}, geometry: boundary.geometry }),
     [boundary]
   );
+  const spotlight = useMemo(() => spotlightFeature(boundary.geometry), [boundary]);
   return (
     <>
-      {/* Paper-coloured halo underneath keeps the outline readable on any basemap. */}
+      {touring && (
+        <GeoJSON
+          key={`${boundary.id}-spotlight`}
+          data={spotlight}
+          // GeoJSON passes its options on to the polygon it creates, renderer included.
+          {...({ renderer: getSpotlightRenderer() } as object)}
+          style={{ stroke: false, fillColor: '#1c1915', fillOpacity: 0.42, fillRule: 'evenodd', interactive: false }}
+        />
+      )}
+      {/* White glow underneath keeps the outline readable on any basemap. */}
       <GeoJSON
         key={`${boundary.id}-halo`}
         data={feature}
-        style={{ color: '#fbf9f4', weight: 6, opacity: 0.85, fill: false, interactive: false }}
+        style={{ color: '#ffffff', weight: touring ? 11 : 8, opacity: 0.9, fill: false, interactive: false }}
       />
       <GeoJSON
-        key={boundary.id}
+        key={`${boundary.id}-${touring ? 'tour' : 'pick'}`}
         data={feature}
         style={{
+          className: 'geo-region',
           color,
-          weight: 2.5,
-          dashArray: '6 4',
+          weight: touring ? 4.5 : 3.5,
+          lineJoin: 'round',
           fillColor: color,
-          fillOpacity: 0.12,
+          fillOpacity: touring ? 0.24 : 0.18,
           interactive: false,
         }}
-      onEachFeature={(_feature, layer) => {
-        // Pass a DOM node, not a string: Leaflet inserts string content as HTML.
-        const label = document.createElement('span');
-        label.textContent = `${boundary.name}, ${boundary.country}`;
-        layer.bindTooltip(label, {
-          permanent: true,
-          direction: 'center',
-          className: 'geo-region-label',
-          interactive: false,
-        });
-      }}
+        onEachFeature={(_feature, layer) => {
+          // Build the label as DOM nodes, not a string: Leaflet inserts string content as HTML.
+          const label = document.createElement('span');
+          label.className = 'geo-region-chip';
+          label.style.setProperty('--c', color);
+          label.textContent = `${boundary.name}, ${boundary.country}`;
+          layer.bindTooltip(label, {
+            permanent: true,
+            direction: 'center',
+            className: 'geo-region-label',
+            interactive: false,
+          });
+        }}
       />
     </>
   );
@@ -223,13 +263,19 @@ function RegionOutline({ boundary, color }: { boundary: EventBoundary; color: st
 interface EventMarkerProps {
   event: HistoricalEvent;
   isSelected: boolean;
+  /** true for the stop the tour is showing: bigger marker and a permanent callout */
+  touring: boolean;
+  /** Title in the visitor's language, for the tour callout */
+  calloutTitle: string;
   onSelectEvent: (event: HistoricalEvent) => void;
 }
 
 /** Memoized so unchanged markers skip rendering while the timeline moves. */
-const EventMarker = memo(function EventMarker({ event, isSelected, onSelectEvent }: EventMarkerProps) {
+const EventMarker = memo(function EventMarker({ event, isSelected, touring, calloutTitle, onSelectEvent }: EventMarkerProps) {
   const position = useMemo<[number, number]>(() => [event.lat, event.lng], [event.lat, event.lng]);
-  const icon = getIcon(event.category, event.isMajor, isSelected);
+  const spotlight = isSelected && touring;
+  const icon = getIcon(event.category, event.isMajor, isSelected, touring);
+  const style = CATEGORY_STYLES[event.category];
   const eventHandlers = useMemo(
     () => ({ click: () => onSelectEvent(event) }),
     [event, onSelectEvent]
@@ -244,12 +290,22 @@ const EventMarker = memo(function EventMarker({ event, isSelected, onSelectEvent
       riseOnHover
       zIndexOffset={isSelected ? 1000 : 0}
     >
-      <Tooltip direction="top" offset={[0, event.isMajor ? -20 : -14]} opacity={1}>
-        <span className="geo-popup-title">{event.title}</span>
-        <span className="geo-popup-meta">
-          {CATEGORY_STYLES[event.category].label} · {event.dateString} · {event.country}
-        </span>
-      </Tooltip>
+      {spotlight ? (
+        // During the tour the current stop always shows its year and title above the marker.
+        <Tooltip key="callout" permanent direction="top" offset={[0, -30]} opacity={1} className="geo-callout">
+          <span className="geo-callout-inner" style={{ '--c': style.color } as React.CSSProperties}>
+            <span className="geo-callout-year">{event.year}</span>
+            <span className="geo-callout-title">{calloutTitle}</span>
+          </span>
+        </Tooltip>
+      ) : (
+        <Tooltip key="hover" direction="top" offset={[0, event.isMajor ? -20 : -14]} opacity={1}>
+          <span className="geo-popup-title">{event.title}</span>
+          <span className="geo-popup-meta">
+            {style.label} · {event.dateString} · {event.country}
+          </span>
+        </Tooltip>
+      )}
     </Marker>
   );
 });
@@ -271,6 +327,9 @@ export default function LeafletMapInner({
     [boundaries, selectedEventId]
   );
   const selectedCategory = events.find((e) => e.id === selectedEventId)?.category;
+  // reservePanels is false while a tour is running.
+  const touring = !reservePanels && selectedEventId !== null;
+  const language = useTimelineStore((s) => s.language);
   const outlineColor = selectedCategory ? CATEGORY_STYLES[selectedCategory].color : '#1c1915';
 
   return (
@@ -321,13 +380,15 @@ export default function LeafletMapInner({
         />
       )}
 
-      {boundary && <RegionOutline boundary={boundary} color={outlineColor} />}
+      {boundary && <RegionOutline boundary={boundary} color={outlineColor} touring={touring} />}
 
       {events.map((event) => (
         <EventMarker
           key={event.id}
           event={event}
           isSelected={event.id === selectedEventId}
+          touring={touring && event.id === selectedEventId}
+          calloutTitle={event.id === selectedEventId ? titleIn(event, spokenLanguage(event, language)) : event.title}
           onSelectEvent={onSelectEvent}
         />
       ))}

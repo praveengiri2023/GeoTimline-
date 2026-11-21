@@ -335,22 +335,122 @@ body {
 
 /* --- Highlighted state/province outline ------------------------------------ */
 .leaflet-container .geo-region-label {
-  background: var(--color-paper-raised) !important;
-  color: var(--color-ink) !important;
-  border: 1px solid var(--color-ink) !important;
-  border-radius: var(--radius-sm);
-  padding: 2px 8px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  box-shadow: var(--shadow-panel);
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
   pointer-events: none;
 }
 
 .leaflet-container .geo-region-label::before {
   display: none;
+}
+
+/* Region name: a chip filled with the category colour. */
+.geo-region-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  border: 2px solid #ffffff;
+  background: var(--c);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(28 25 21 / 0.35);
+}
+
+/* Outline: a soft shadow lifts the highlighted region off the map. */
+.leaflet-container path.geo-region {
+  filter: drop-shadow(0 2px 4px rgb(28 25 21 / 0.35));
+}
+
+/* --- Tour: the current stop ------------------------------------------------- */
+.geo-mark.is-touring .geo-badge {
+  border-width: 3px;
+  border-color: var(--c);
+  box-shadow: 0 0 0 4px #ffffff, 0 4px 14px rgb(28 25 21 / 0.5);
+}
+
+.geo-mark.is-touring.is-selected::before {
+  display: none;
+}
+
+/* Gentle ripple in the category colour. Stops when reduced motion is requested. */
+.geo-ripple {
+  position: absolute;
+  width: var(--badge);
+  height: var(--badge);
+  border-radius: 9999px;
+  border: 3px solid var(--c);
+  opacity: 0;
+  pointer-events: none;
+  animation: geo-ripple 2.4s ease-out infinite;
+}
+
+.geo-ripple-late {
+  animation-delay: 1.2s;
+}
+
+@keyframes geo-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* Callout above the current stop: year and title. */
+.leaflet-container .geo-callout {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  max-width: none;
+}
+
+.leaflet-container .geo-callout::before {
+  display: none;
+}
+
+.geo-callout-inner {
+  display: flex;
+  align-items: stretch;
+  max-width: 280px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--c);
+  background: var(--color-paper-raised);
+  box-shadow: 0 4px 16px rgb(28 25 21 / 0.35);
+}
+
+.geo-callout-year {
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  background: var(--c);
+  color: #ffffff;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.geo-callout-title {
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  color: var(--color-ink);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 /* --- Horizontal scroller without a visible scrollbar (mobile TopBar) ---- */
