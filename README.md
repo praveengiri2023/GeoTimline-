@@ -126,6 +126,7 @@ The previously popular CARTO dark tiles now require an API key (the map shows an
 ```
 app/
   api/events/route.ts       REST API over the SQLite database
+  error.tsx                 Error boundary ("Try again"), plus global-error.tsx and not-found.tsx
   globals.css               Leaflet, marker, tooltip and skeleton styles
   layout.tsx
   page.tsx                  Dashboard assembly and reactive filtering
@@ -146,8 +147,12 @@ db/
 lib/
   db.ts                     Read-only SQLite access (server only)
   data.ts                   getEvents(): API + validation + static fallback
+  eventParams.ts            Validation of the /api/events query string
+  safeUrls.ts               Checks for Wikipedia photo and article URLs
   categoryStyles.ts         Shared category colors and icons
   customTours.ts            Custom-tour type and browser storage
+tests/                      Vitest unit tests (npm test)
+.github/                    CI workflow and Dependabot
 scripts/
   seed.mjs                  Builds the database and the static fallback
 store/
@@ -163,7 +168,7 @@ docs/
 
 ## Local Setup
 
-Requirements: Node.js 20 LTS or newer, and npm.
+Requirements: Node.js 20 LTS or newer, and npm. Use `npm ci` (not `npm install`) in scripts and CI so the committed lockfile is used exactly.
 
 ```bash
 git clone https://github.com/<your-username>/geotimeline.git
@@ -180,17 +185,46 @@ Open <http://localhost:3000>. The database file is included; run `npm run db:see
 | `npm run db:seed` | Rebuild the SQLite database and static fallback from the seed file |
 | `npm run check` | Health check: reports outdated or missing data files and tells you the fix |
 | `npm run lint` | Run ESLint |
+| `npm test` | Unit tests (Vitest): event validation, API parameters, Wikipedia URL checks |
 | `npx tsc --noEmit` | Type-check without emitting files |
 | `npm run build` | Create the production build |
 | `npm run start` | Serve the production build locally |
 
 
-## Deployment (Vercel, free Hobby plan)
+## Deployment
 
-1. Push the repository to GitHub (include `db/geotimeline.db`).
-2. In Vercel choose **Add New, Project**, import the repository and click **Deploy**. No environment variables are needed.
+**Recommended host: Vercel** (the free Hobby plan is enough). It runs the Next.js API route as a serverless function and needs no configuration.
+
+1. Push the repository to GitHub (include `db/geotimeline.db` and `package-lock.json`).
+2. In Vercel choose **Add New, Project**, import the repository and click **Deploy**.
+3. Turn on **Deployment Protection** for preview deployments (Settings, Deployment Protection, Vercel Authentication), so only your team can open unfinished branches.
 
 `next.config.mjs` marks `sql.js` as an external package and includes the database file and the WebAssembly binary in the API route's bundle. The app never writes to the database at runtime, which is what makes a bundled file safe on serverless hosting. If the API ever fails in production, the app automatically falls back to the static JSON copy.
+
+Any other Node.js host works too (`npm ci && npm run build && npm run start`), because the security headers are set in `next.config.mjs`, not in host-specific files.
+
+### Environment variables
+
+None are required.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GEOTIMELINE_DEBUG` | unset | Set to `1` to include the internal error message in `/api/events` 500 responses. Leave it unset in production. |
+
+Do not commit secrets: `.gitignore` excludes every `.env*` file.
+
+### Security
+
+- **Headers** (every route, from `next.config.mjs`): Content-Security-Policy, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, a Permissions-Policy that turns off camera, microphone, location, payment and USB, and HSTS in production. The CSP allows only the exact third-party hosts the app uses: the Esri and OpenStreetMap tile servers, `en.wikipedia.org` for the summaries, and `thumb.wikimedia.org` / `upload.wikimedia.org` for photos. If you add a tile provider, add its host there.
+- **Third-party URLs**: photo and article links from the Wikipedia API are checked (`lib/safeUrls.ts`) before they are rendered: only https Wikimedia images and `https://en.wikipedia.org/` pages are accepted.
+- **API**: validated parameters, parameterised SQL, a read-only database, and no internal error text unless `GEOTIMELINE_DEBUG=1`.
+- **Rate limiting**: not built in. The API is read-only and cached at the edge (`s-maxage=3600`), so abuse mostly hits the cache. If you need a limit, use the host's firewall (for example Vercel Firewall rate-limit rules) rather than an in-app counter, which does not work across serverless instances.
+- **CI**: `.github/workflows/ci.yml` runs `npm ci`, lint, type-check, `npm run check`, tests, build and `npm audit --audit-level=high` on every push and pull request. Dependabot (`.github/dependabot.yml`) opens weekly update pull requests for npm packages and GitHub Actions.
+- **Dependency overrides** in `package.json` pin patched versions of `postcss` (used inside Next.js), `minimatch` (used by typescript-eslint) and `vite` (used by Vitest). Remove an override once the parent package ships the fix itself.
+
+### Map tiles in production
+
+`tile.openstreetmap.org` is a donated service for light use only; its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) does not allow heavy production traffic. Esri's tiles also have their own terms. **Before a public launch with real traffic, switch the Street and Dark basemaps (and, if needed, the Colourful and Satellite ones) to a commercial or self-hosted tile provider**, check that provider's terms and attribution rules, and add its host to the CSP in `next.config.mjs`.
 
 ## Cinematic Tour
 
