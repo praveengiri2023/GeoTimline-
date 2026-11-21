@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { safeWikimediaImageUrl, safeWikipediaPageUrl } from './safeUrls';
 
 export interface WikiSummary {
   imageUrl: string | null;
@@ -25,9 +26,10 @@ async function fetchWikiSummary(title: string, signal: AbortSignal): Promise<Wik
     thumbnail?: { source?: string };
     content_urls?: { desktop?: { page?: string } };
   };
+  // Third-party values: accept only https Wikimedia images and en.wikipedia.org pages.
   return {
-    imageUrl: data.thumbnail?.source ?? null,
-    pageUrl: data.content_urls?.desktop?.page ?? wikiPageUrl(title),
+    imageUrl: safeWikimediaImageUrl(data.thumbnail?.source),
+    pageUrl: safeWikipediaPageUrl(data.content_urls?.desktop?.page) ?? wikiPageUrl(title),
   };
 }
 

@@ -204,7 +204,10 @@ function RegionOutline({ boundary, color }: { boundary: EventBoundary; color: st
           interactive: false,
         }}
       onEachFeature={(_feature, layer) => {
-        layer.bindTooltip(`${boundary.name}, ${boundary.country}`, {
+        // Pass a DOM node, not a string: Leaflet inserts string content as HTML.
+        const label = document.createElement('span');
+        label.textContent = `${boundary.name}, ${boundary.country}`;
+        layer.bindTooltip(label, {
           permanent: true,
           direction: 'center',
           className: 'geo-region-label',
