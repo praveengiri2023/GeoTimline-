@@ -20,7 +20,7 @@ const isRegion = (v: unknown): v is Region =>
   typeof v === 'string' && (REGIONS as readonly string[]).includes(v);
 
 /** Returns human-readable problems with a candidate event (empty = valid). */
-function validateEvent(candidate: unknown): string[] {
+export function validateEvent(candidate: unknown): string[] {
   if (typeof candidate !== 'object' || candidate === null) return ['not an object'];
   const e = candidate as Record<string, unknown>;
   const errors: string[] = [];
@@ -77,7 +77,7 @@ function normalize(candidate: unknown): unknown {
 }
 
 /** Validates a raw list, keeping only well-formed, unique events sorted by year. */
-function sanitize(data: unknown, label: string): HistoricalEvent[] {
+export function sanitize(data: unknown, label: string): HistoricalEvent[] {
   if (!Array.isArray(data)) throw new Error(`${label}: expected an array of events`);
 
   const valid: HistoricalEvent[] = [];
