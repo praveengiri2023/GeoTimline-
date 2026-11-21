@@ -1,0 +1,320 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Film, Pause, Play, Settings, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import TourDetails from '@/components/UI/TourDetails';
+import VoiceSettings from '@/components/UI/VoiceSettings';
+import { narrationParts, spokenLanguage, storyIn, titleIn } from '@/lib/narration';
+import { isSpeechSupported, speak, stopSpeaking } from '@/lib/speech';
+import { useTimelineStore } from '@/store/useTimelineStore';
+import type { HistoricalEvent } from '@/types/event';
+
+/** A stop lasts at least this long (camera flight plus a short hold). */
+const MIN_STEP_MS = 5500;
+/** The voice starts a moment after the camera begins to move. */
+const SPEAK_DELAY_MS = 700;
+/** Breathing space after the voice finishes, before the next stop. */
+const PAUSE_AFTER_SPEECH_MS = 1000;
+/** Safety net: never wait longer than this for the voice. */
+const MAX_STEP_MS = 60000;
+const WORDS_PER_SECOND = 2.3;
+
+interface StoryModeProps {
+  /** Events currently on the map (all filters applied), sorted by year */
+  events: HistoricalEvent[];
+}
+
+export default function StoryMode({ events }: StoryModeProps) {
+  const isTourActive = useTimelineStore((s) => s.isTourActive);
+  const isPlaying = useTimelineStore((s) => s.isPlaying);
+  const voiceEnabled = useTimelineStore((s) => s.voiceEnabled);
+  const language = useTimelineStore((s) => s.language);
+  const voiceNames = useTimelineStore((s) => s.voiceNames);
+  const voiceRate = useTimelineStore((s) => s.voiceRate);
+  const startTour = useTimelineStore((s) => s.startTour);
+  const stopTour = useTimelineStore((s) => s.stopTour);
+  const setVoiceEnabled = useTimelineStore((s) => s.setVoiceEnabled);
+
+  // The tour visits the events it was started with (what was on the map, or a custom tour).
+  const tourList = useTimelineStore((s) => s.tourEvents);
+  const step = useTimelineStore((s) => s.tourStep);
+  const setStep = useTimelineStore((s) => s.setTourStep);
+  const tourName = useTimelineStore((s) => s.tourName);
+  const paused = useTimelineStore((s) => s.tourPaused);
+  const setPaused = useTimelineStore((s) => s.setTourPaused);
+  const [showVoiceSettings, setShowVoiceSettings] = useState(false);
+
+  // Speech support is only known in the browser; start false so the
+  // server-rendered and first client render match.
+  const [supported, setSupported] = useState(false);
+  useEffect(() => setSupported(isSpeechSupported()), []);
+  const useVoice = supported && voiceEnabled;
+
+  const current: HistoricalEvent | undefined = tourList[step];
+  const total = tourList.length;
+  const speechLang = current ? spokenLanguage(current, language) : 'en';
+  const voiceName = voiceNames[speechLang];
+
+  // Tour driver. For each stop: focus the camera (MapController flies to the
+  // state outline), speak ONLY the event title and its description, and move on
+  // when BOTH the minimum time has passed AND the voice has finished. The
+  // cleanup cancels timers and speech on exit, on step change and on unmount.
+  useEffect(() => {
+    if (!isTourActive) return;
+    const store = useTimelineStore.getState();
+    if (!current) {
+      store.stopTour();
+      return;
+    }
+    store.setTourEventId(current.id);
+    // Paused: the camera stays on this stop, but no voice and no timers run.
+    // (The cleanup of the previous run has already stopped them.) Resuming
+    // replays this stop from its beginning.
+    if (paused) return;
+
+    let cancelled = false;
+    let scheduled = false;
+    let minElapsed = false;
+    let speechDone = !useVoice;
+    const timers: number[] = [];
+    let cancelSpeech: () => void = () => undefined;
+
+    const advance = () => {
+      if (cancelled) return;
+      if (step >= total - 1) useTimelineStore.getState().stopTour();
+      else useTimelineStore.getState().setTourStep(step + 1);
+    };
+    const maybeAdvance = () => {
+      if (cancelled || scheduled || !minElapsed || !speechDone) return;
+      scheduled = true;
+      timers.push(window.setTimeout(advance, useVoice ? PAUSE_AFTER_SPEECH_MS : 0));
+    };
+
+    timers.push(
+      window.setTimeout(() => {
+        minElapsed = true;
+        maybeAdvance();
+      }, MIN_STEP_MS)
+    );
+
+    if (useVoice) {
+      timers.push(
+        window.setTimeout(() => {
+          if (cancelled) return;
+          cancelSpeech = speak(narrationParts(current, language), {
+            language: speechLang,
+            voiceName,
+            rate: voiceRate,
+            onEnd: () => {
+              speechDone = true;
+              maybeAdvance();
+            },
+          });
+        }, SPEAK_DELAY_MS)
+      );
+      timers.push(
+        window.setTimeout(() => {
+          speechDone = true;
+          maybeAdvance();
+        }, MAX_STEP_MS)
+      );
+    }
+
+    return () => {
+      cancelled = true;
+      timers.forEach((t) => window.clearTimeout(t));
+      cancelSpeech();
+      stopSpeaking();
+    };
+  }, [isTourActive, step, current, total, paused, useVoice, language, speechLang, voiceName, voiceRate]);
+
+  // Escape exits the tour instantly.
+  useEffect(() => {
+    if (!isTourActive) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') useTimelineStore.getState().stopTour();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isTourActive]);
+
+  // The tour owns the camera while it runs, so auto-play must stay off.
+  useEffect(() => {
+    if (isTourActive && isPlaying) useTimelineStore.getState().setIsPlaying(false);
+  }, [isTourActive, isPlaying]);
+
+  // Never leave the app in tour mode, or talking, if this component unmounts.
+  useEffect(() => {
+    return () => {
+      useTimelineStore.getState().stopTour();
+      stopSpeaking();
+    };
+  }, []);
+
+  const handleStart = () => {
+    setShowVoiceSettings(false);
+    startTour([...events]); // runs inside the click, which browsers require before speech
+  };
+
+  const estimateMs = useMemo(() => {
+    if (!current || !useVoice) return MIN_STEP_MS;
+    const words = narrationParts(current, language).join(' ').split(/\s+/).length;
+    return Math.max(MIN_STEP_MS, SPEAK_DELAY_MS + (words / WORDS_PER_SECOND / voiceRate) * 1000 + PAUSE_AFTER_SPEECH_MS);
+  }, [current, language, useVoice, voiceRate]);
+
+  const iconButton =
+    'rounded-full border border-slate-600/70 bg-slate-800/70 p-1.5 text-slate-100 transition-colors hover:border-cyan-400/60 disabled:cursor-not-allowed disabled:opacity-30';
+
+  return (
+    <>
+      {isTourActive && current && <TourDetails event={current} language={speechLang} />}
+
+      <div
+        className="pointer-events-none absolute inset-x-0 z-30 flex justify-center px-3 md:px-4"
+        // --dock-offset is published by the timeline bar while it is visible (0 during the tour).
+        style={{ bottom: 'calc(var(--dock-offset, 0px) + 0.75rem)' }}
+      >
+        <AnimatePresence mode="wait">
+          {isTourActive && current ? (
+            <motion.section
+              key="tour-panel"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 16 }}
+              transition={{ duration: 0.2 }}
+              aria-label="Cinematic tour"
+              className="pointer-events-auto w-full max-w-xl rounded-2xl border border-cyan-400/40 bg-slate-900/95 px-4 py-3 shadow-xl shadow-black/40 backdrop-blur-md"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                <span className="flex w-full min-w-0 items-center gap-1.5 sm:w-auto sm:flex-1 text-[11px] font-bold uppercase tracking-widest text-cyan-300">
+                  <Film className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{tourName ?? 'Tour'}</span>
+                  <span className="shrink-0 tabular-nums">
+                    {step + 1} / {total}
+                  </span>
+                </span>
+                <div className="flex w-full items-center justify-between gap-1.5 sm:w-auto sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setStep(step - 1)}
+                    disabled={step === 0}
+                    aria-label="Previous event"
+                    className={iconButton}
+                  >
+                    <SkipBack className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaused(!paused)}
+                    aria-pressed={paused}
+                    aria-label={paused ? 'Resume tour' : 'Pause tour'}
+                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors ${
+                      paused
+                        ? 'border-amber-300/80 bg-amber-400/25 text-amber-50 hover:bg-amber-400/35'
+                        : 'border-cyan-300/60 bg-cyan-500/20 text-cyan-50 hover:bg-cyan-500/30'
+                    }`}
+                  >
+                    {paused ? <Play className="h-3.5 w-3.5" aria-hidden="true" /> : <Pause className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {paused ? 'Resume' : 'Pause'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStep(step + 1)}
+                    disabled={step >= total - 1}
+                    aria-label="Next event"
+                    className={iconButton}
+                  >
+                    <SkipForward className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVoiceEnabled(!voiceEnabled)}
+                    disabled={!supported}
+                    aria-pressed={useVoice}
+                    aria-label={useVoice ? 'Turn the voice off' : 'Turn the voice on'}
+                    title={supported ? undefined : 'Voice is not supported in this browser'}
+                    className="flex items-center gap-1.5 rounded-full border border-slate-600/70 bg-slate-800/70 px-2.5 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:border-cyan-400/60 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {useVoice ? (
+                      <Volume2 className="h-3.5 w-3.5 text-cyan-300" aria-hidden="true" />
+                    ) : (
+                      <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span className="hidden sm:inline">{useVoice ? 'Voice on' : supported ? 'Voice off' : 'No voice'}</span>
+                  </button>
+                  {supported && (
+                    <button
+                      type="button"
+                      onClick={() => setShowVoiceSettings((v) => !v)}
+                      aria-expanded={showVoiceSettings}
+                      aria-label="Voice settings"
+                      className={iconButton}
+                    >
+                      <Settings className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={stopTour}
+                    aria-label="Exit tour"
+                    className="flex items-center gap-1 rounded-full border border-slate-600/70 bg-slate-800/70 px-2.5 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:border-red-400/60 hover:text-red-200"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">Exit Tour</span>
+                  </button>
+                </div>
+              </div>
+
+              {showVoiceSettings && <VoiceSettings showTest={false} />}
+
+              <p aria-live="polite" className="mt-1.5 text-lg font-bold leading-snug text-slate-50">
+                Event {step + 1} of {total}: {titleIn(current, speechLang)}
+                {paused && (
+                  <span className="ml-2 rounded-full bg-amber-400/25 px-2 py-0.5 align-middle text-[10px] font-extrabold uppercase tracking-wider text-amber-100">
+                    Paused
+                  </span>
+                )}
+              </p>
+              <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-slate-200">
+                {storyIn(current, speechLang)}
+              </p>
+
+              {/* One progress bar for the whole tour; the running part fills as the stop plays */}
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-700/80" aria-hidden="true">
+                <motion.div
+                  key={`running-${step}-${useVoice}-${paused}`}
+                  className={`h-full ${paused ? 'bg-amber-300' : 'bg-cyan-400'}`}
+                  initial={{ width: `${(step / total) * 100}%` }}
+                  animate={{ width: paused ? `${(step / total) * 100}%` : `${((step + 1) / total) * 100}%` }}
+                  transition={{ duration: paused ? 0 : estimateMs / 1000, ease: 'linear' }}
+                />
+              </div>
+            </motion.section>
+          ) : (
+            <motion.button
+              key="tour-button"
+              type="button"
+              onClick={handleStart}
+              disabled={events.length === 0}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 12 }}
+              transition={{ duration: 0.2 }}
+              className="pointer-events-auto relative flex items-center gap-2 rounded-full border border-cyan-300/60 bg-cyan-500/25 px-5 py-2.5 text-base font-semibold text-cyan-50 shadow-lg shadow-black/40 backdrop-blur-md transition-colors hover:bg-cyan-500/35 active:bg-cyan-500/45 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 animate-ping rounded-full border border-cyan-300/40"
+              />
+              <Film className="h-5 w-5" aria-hidden="true" />
+              Cinematic Tour
+              <span className="rounded-full bg-cyan-300/25 px-2 py-0.5 text-xs tabular-nums">{events.length}</span>
+              <span aria-hidden="true">🔊</span>
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+    </>
+  );
+}

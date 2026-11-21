@@ -1,0 +1,215 @@
+# GeoTimeline
+
+An interactive, kid-friendly map of the 20th century with a **special focus on India**. Drag a timeline from 1900 to 1999 and watch 133 landmark events appear on a real world map, 74 of them India-related, from the Partition of Bengal and Jallianwala Bagh to the Salt March, Independence, the Constitution, ISRO, the 1983 World Cup, Bhopal, the 1991 reforms and Kargil. Click a marker or a list entry for the full story, search and filter events, switch between dark, street and satellite maps, or press **Cinematic Tour** for an automated walkthrough of five defining moments.
+
+Built with Next.js (App Router), TypeScript, Tailwind CSS, Leaflet, Framer Motion, Zustand and SQLite.
+
+## Key Features
+
+- **Branding:** the GeoTimeline logo (headphones around a landmark pin, with a gold orbit and hourglass) is shown on a light badge in the top bar, on the welcome card and as the browser-tab icon. The top bar is a single slim row of controls (no count badge or legend): the number of events is shown on the Events list and on the Cinematic Tour button.
+- **Real world map** with four free, key-free basemaps: Colourful (Esri topographic), Street (OpenStreetMap), Satellite (Esri imagery) and Dark (OpenStreetMap recolored). Smooth camera transitions.
+- **State outline highlight:** clicking any event (marker, list, arrows or tour) flies the camera to the state, province or district where it happened and draws its dashed, coloured outline with a name label. Outlines come from Natural Earth (public domain) and are present-day boundaries, simplified, for orientation only.
+- **Built for kids:** big emoji bubble markers (🛡️ war, 🔬 science, 🏛️ politics, 🎭 culture), a short "Story time" for every event written in simple words, a **Read aloud** button, a welcome guide, earlier/later event buttons, and one-tap year windows such as "Freedom struggle".
+- **Year range filter:** a two-handle slider sets both a lower and an upper year limit (default 1900 to 1947). Play grows the window forward one year every 800 ms.
+- **Cinematic Tour of everything on the map:** it visits every event currently shown, in order of year, with or without filters (try India focus + Major for a short tour, or no filters at all for all 133). It reads **only the event title and its description**, in **English or Hindi**, with one short pause between them. A **Pause / Resume** button stops the voice and the timer at any moment (the camera stays on the current event; **Resume** replays that stop from its beginning), previous/next buttons let you skip (also while paused), and a Voice on/off and a settings button (language, voice, speed) sit in the tour panel. A **photo and documentation panel** (Wikipedia photo, story, date, place and the full description) appears in the right-hand corner during the tour.
+- **Major / Minor filter:** show only major events, only minor events, or both, in the top bar (also `?importance=major|minor` in the API).
+- **Custom tours:** press **🧭 Tours** in the top bar (it opens a small drop-down under the bar, so nothing floats over the map), then **Create tour**. In the pop-up you name the tour, pick events one by one (search, or India-only), reorder them with the arrow buttons or **Sort by year**, and press **Create tour**. Saved tours are listed in the drop-down, where you can **find** one by name, **play** it, **edit** it (rename, add, remove, reorder) or **delete** it (with a confirmation). While a custom tour plays, the map shows only its stops joined by a dotted route line, with the same voice, Hindi option and photo and documentation panel as the normal tour. Tours are saved in the browser (localStorage), so they stay on that device and browser; there is no account.
+- **Clear map while you read:** the timeline bar is small by default (Quick years expands it, Smaller shrinks it) and steps aside during the tour; the map is never dimmed; the events list folds to its title bar when an event opens; and the camera frames the highlighted state so the drawer, bars and list never cover it. On phones the bottom sheet can be shrunk with "See map".
+- **Map always visible:** the timeline bar is small by default (expand it for quick year windows) and is hidden during the tour; the events list folds away when an event opens; nothing dims the map; and the camera frames the highlighted state in the space left free by the top bar, the drawer and the timeline bar. On phones the bottom sheet can shrink to a strip with one tap.
+- **India focus (on by default):** the map opens on India and shows only India-related events (freedom struggle, wars, science, politics, culture and Indians abroad). One click on the **India focus** button switches to world history and flies the camera to the whole globe.
+- **SQLite database** with 133 curated events from 1900 to 1999 (the 20th century only), 74 of them India-related. Every event has a `kid_story`, a Hindi title and a Hindi story. About half of the India entries were added from Wikipedia's *Timeline of Indian history* (Champaran, Non-Cooperation, Chauri Chaura, the Poona Pact, the Lahore Resolution, Hyderabad, Sikkim, the Odisha cyclone and more).
+- **Interactive events:** markers (11 pulsing cyan beacons for major events, amber dots for minor ones) show a hover tooltip and open the detail drawer on click. A searchable **Events list** panel does the same, so events are always reachable even when markers overlap.
+- **Filters:** region, category (War, Science, Politics, Culture) and free-text search, with a live count badge.
+- **Event detail drawer:** right-hand panel on desktop, 70vh bottom sheet on mobile, with a photo and article link loaded live from Wikipedia.
+- **Cinematic Tour: India:** automated 5-landmark presentation (Jallianwala Bagh 1919, Salt March 1930, Independence 1947, the Constitution 1950, Economic Liberalisation 1991) with a progress indicator and instant Exit.
+- **Resilient data layer:** every record is validated; if the database API fails, the app falls back to a static JSON copy generated from the same seed.
+- **Responsive and accessible:** touch-friendly controls, keyboard focus, ARIA labels, Escape to close the drawer or exit the tour.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    SEED["db/events.seed.json<br/>source of truth"] -->|"npm run db:seed"| DB[("db/geotimeline.db<br/>SQLite, CHECK constraints")]
+    SEED -->|"npm run db:seed"| STATIC["public/data/events.json<br/>static fallback"]
+
+    DB --> DBLIB["lib/db.ts<br/>read-only, parameterized queries"]
+    DBLIB --> API["GET /api/events<br/>year, region, category, q"]
+
+    API -->|"fetch"| LOAD["lib/data.ts getEvents()<br/>validate, dedupe, sort"]
+    STATIC -.->|"fallback"| LOAD
+    LOAD --> PAGE["app/page.tsx<br/>visibleEvents = useMemo(filter)"]
+
+    STORE[("Zustand store<br/>year, region, category, search,<br/>selectedEvent, isPlaying, tour")]
+    PAGE <-->|"selectors"| STORE
+
+    PAGE --> MAP["WorldMap (next/dynamic, ssr: false)"]
+    MAP --> INNER["LeafletMapInner<br/>3 basemaps + EventMarker (memo)"]
+
+    TOP["TopBar filters"] <--> STORE
+    LIST["EventList + search"] <--> STORE
+    SCRUB["TimelineScrubber"] <--> STORE
+    TOUR["StoryMode"] <--> STORE
+    DRAWER["EventDrawer<br/>Wikipedia photo + link"] <--> STORE
+
+    INNER -->|"marker click"| PAGE
+    LIST -->|"row click"| PAGE
+```
+
+**Data flow in one sentence:** the seed script builds the SQLite database, the API serves it, `page.tsx` loads it once and derives the visible events with `useMemo`, and every interaction (slider, filters, search, list, marker) goes through one Zustand store so the map, list and drawer always agree.
+
+## Database
+
+SQLite (file `db/geotimeline.db`) accessed with `sql.js`, which is SQLite compiled to WebAssembly. That means **no native compilation**: it installs on Windows, macOS and Linux with nothing but Node, and runs on serverless hosting. The schema enforces the rules at the database level:
+
+| Column | Type | Constraint |
+|---|---|---|
+| `id` | TEXT | Primary key |
+| `year` | INTEGER | `CHECK (year BETWEEN 1900 AND 1999)`, so only the 20th century can be stored |
+| `lat` / `lng` | REAL | `CHECK` -90..90 / -180..180 |
+| `region` | TEXT | `CHECK` in Europe, Asia, Americas, Africa, Oceania, Middle East |
+| `category` | TEXT | `CHECK` in war, science, politics, culture |
+| `is_major` | INTEGER | `CHECK` in (0, 1) |
+| `india_related` | INTEGER | `CHECK` in (0, 1), indexed; marks events in or connected to India |
+| `short_summary` | TEXT | `CHECK (length <= 120)` |
+| `kid_story` | TEXT | `CHECK (length > 0)`: simple story shown to children and read aloud |
+| `title_hi`, `kid_story_hi` | TEXT | `CHECK (length > 0)`: Hindi title and story for the Hindi audio |
+| `title`, `date_string`, `country`, `full_description`, `wikipedia_title` | TEXT | `NOT NULL` |
+
+Indexes exist on `year`, `region` and `category`. The API loads the file into memory and only ever runs `SELECT` queries.
+
+### Add or edit events
+
+1. Edit `db/events.seed.json` (follow an existing entry; `wikipediaTitle` is the English Wikipedia article name, and set `indiaRelated` to `true` for India-related events).
+2. Run `npm run db:seed`. It validates every record, rebuilds the database and regenerates `public/data/events.json`.
+3. Restart the dev server.
+
+### REST API
+
+`GET /api/events` returns `{ "count": n, "events": [...] }`. All parameters are optional:
+
+| Parameter | Example | Meaning |
+|---|---|---|
+| `year` | `?year=1945` | Events up to and including that year (1900-1999, otherwise HTTP 400) |
+| `from`, `to` | `?from=1947&to=1960` | Events inside a year range (1900-1999, `from` must not exceed `to`) |
+| `india` | `?india=1` | Only India-related events |
+| `importance` | `?importance=major` | `major`, `minor` or `all` (anything else gives HTTP 400) |
+| `region` | `?region=Asia` | One region (invalid value gives HTTP 400) |
+| `category` | `?category=science` | One category (invalid value gives HTTP 400) |
+| `q` | `?q=berlin` | Text search over title, country and summary |
+
+Queries use bound parameters, so user input is never concatenated into SQL.
+
+## Tech Stack and Engineering Rationale
+
+| Layer | Choice | Why |
+|---|---|---|
+| Framework | Next.js (App Router) + TypeScript | File-based routing and API routes in one project, one-command Vercel deployment, strict typing for the event schema. |
+| Database | SQLite (`sql.js`, WebAssembly) | Zero-setup, file-based, free, real SQL with constraints and indexes, and no native build step. A read-only dataset of this size needs no database server. |
+| Styling | Tailwind CSS | Utility classes keep the glassmorphism HUD consistent. |
+| Map | Leaflet + react-leaflet | See below. |
+| Tiles | OpenStreetMap, Esri World Imagery | See below. |
+| State | Zustand | See below. |
+| Motion | Framer Motion | Spring-based drawer and HUD transitions with exit animations. |
+| Icons | lucide-react | Tree-shakeable SVG icons. |
+
+**Why Leaflet over Google Maps or Mapbox?**
+Leaflet is open source and needs no API key, billing account or token, so the project deploys and demos with zero accounts and zero cost. Its core is about 42 KB of JS. The map is a 2D marker map, which is Leaflet's strength. Google Maps needs a billing-enabled project and Mapbox GL needs an account token with usage-based pricing; their WebGL features (3D terrain, vector styling) are not needed here. If a 3D globe were required, MapLibre GL would be the next step.
+
+**Why Zustand over Redux?**
+The state is a handful of small values shared by sibling components (filters, year, search, selection, playback, tour). Zustand needs no provider, reducers or action types and weighs around 1 KB. Selectors prevent unrelated re-renders, and `useTimelineStore.getState()` lets the auto-play interval read fresh state without stale closures.
+
+**Why these tiles?**
+The previously popular CARTO dark tiles now require an API key (the map shows an "API KEY REQUIRED" watermark without one). OpenStreetMap's standard tiles and Esri's World Imagery are free to use with attribution and need no key. The "Dark" basemap applies a CSS filter to the OpenStreetMap tiles, so the glowing markers stay the visual focus. OpenStreetMap's tile servers are for light use; for heavy production traffic use a commercial tile provider.
+
+## Project Structure
+
+```
+app/
+  api/events/route.ts       REST API over the SQLite database
+  globals.css               Leaflet, marker, tooltip and skeleton styles
+  layout.tsx
+  page.tsx                  Dashboard assembly and reactive filtering
+components/
+  Map/
+    LeafletMapInner.tsx     Map, basemaps, markers, camera controller
+    WorldMap.tsx            next/dynamic wrapper (ssr: false) + loading skeleton
+  UI/
+    TopBar.tsx              Logo, region/category filters, count badge
+    EventList.tsx           Searchable, clickable list of events on the map
+    TimelineScrubber.tsx    Play/pause, year readout, slider, quick jumps
+    EventDrawer.tsx         Side drawer / mobile bottom sheet, Wikipedia photo
+    StoryMode.tsx           Cinematic auto-tour
+    CustomTours.tsx         Tours drop-down and the tour builder pop-up
+db/
+  events.seed.json          Source data (133 events, 1900-1999, English and Hindi texts)
+  geotimeline.db            Generated SQLite database
+lib/
+  db.ts                     Read-only SQLite access (server only)
+  data.ts                   getEvents(): API + validation + static fallback
+  categoryStyles.ts         Shared category colors and icons
+  customTours.ts            Custom-tour type and browser storage
+scripts/
+  seed.mjs                  Builds the database and the static fallback
+store/
+  useTimelineStore.ts       Global Zustand store
+types/
+  event.ts                  Category, Region, HistoricalEvent
+public/data/
+  events.json               Generated static fallback
+  boundaries.json           Simplified state/province outlines (Natural Earth) for the highlight
+docs/
+  VIVA_PREPARATION.md       Examination defense notes
+```
+
+## Local Setup
+
+Requirements: Node.js 20 LTS or newer, and npm.
+
+```bash
+git clone https://github.com/<your-username>/geotimeline.git
+cd geotimeline
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000>. The database file is included; run `npm run db:seed` only if you edit `db/events.seed.json` or the file is missing.
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run db:seed` | Rebuild the SQLite database and static fallback from the seed file |
+| `npm run check` | Health check: reports outdated or missing data files and tells you the fix |
+| `npm run lint` | Run ESLint |
+| `npx tsc --noEmit` | Type-check without emitting files |
+| `npm run build` | Create the production build |
+| `npm run start` | Serve the production build locally |
+
+
+## Deployment (Vercel, free Hobby plan)
+
+1. Push the repository to GitHub (include `db/geotimeline.db`).
+2. In Vercel choose **Add New, Project**, import the repository and click **Deploy**. No environment variables are needed.
+
+`next.config.mjs` marks `sql.js` as an external package and includes the database file and the WebAssembly binary in the API route's bundle. The app never writes to the database at runtime, which is what makes a bundled file safe on serverless hosting. If the API ever fails in production, the app automatically falls back to the static JSON copy.
+
+## Cinematic Tour
+
+`StoryMode` takes a snapshot of the events on the map when you press the button and visits them one by one in order of year (filters are not changed; if you change a filter during the tour and the current stop disappears, the tour ends). Each stop flies the camera to the state outline and speaks the title and the description in the chosen language (`lib/speech.ts`). The tour moves on only when a minimum time has passed and the voice has finished. Exit with the button, the Escape key, or by clicking any marker or list entry.
+
+**Voice quality and flow:** the app picks the best voice installed on the device for the chosen language automatically (Microsoft "Natural" voices in Edge, Google voices in Chrome and Apple Premium voices sound the most natural; Indian English is preferred). The title and the description are spoken as two phrases with one short, fixed pause between them; the description is spoken in whole passages rather than sentence by sentence, which removes random long gaps. The app also measures how fast each voice really talks and adjusts the rate so every voice has the same calm pace, and it rewrites initials and acronyms so they are read clearly. Hindi needs a Hindi voice on the device (Edge, Android and iPhone include one; on Windows add one under Settings, Time and language, Speech). Only one voice speaks at a time.
+
+## Known Limitations
+
+- 133 curated events: a representative sample, not a complete history. "India-related" includes events abroad that involve India or Indians (for example the 1983 World Cup final at Lord's, the Komagata Maru incident, and Ramanujan's years at Cambridge). Events from before independence that are now in Pakistan or Bangladesh (such as Lahore and Dhaka) are included because they belong to the history of undivided India.
+- The Apollo 11 marker is at Kennedy Space Center (launch site) and the WWII marker is the approximate USS Missouri anchorage in Tokyo Bay.
+- Outlines show **present-day** state or province boundaries (simplified Natural Earth data). Borders at the time may have differed, disputed regions follow the dataset's depiction, and the map is not an official political map.
+- Custom tours are stored in the visitor's browser only: they are not shared between devices or browsers, and clearing the browser data deletes them.
+- Voice uses the visitor's browser voices: the best ones (Edge "Natural", Google, Apple Premium) sound near-professional, basic system voices sound more robotic. A studio-quality voice that sounds identical everywhere would need pre-recorded audio or a paid text-to-speech service.
+- Event photos come from Wikipedia at runtime and need an internet connection; a placeholder is shown otherwise. Wikipedia images carry their own licenses, which is why every drawer links to the article.
+- Basemap tiles need an internet connection.
+
+## Credits
+
+- Map data (c) OpenStreetMap contributors. Satellite imagery (c) Esri and its data providers.
+- Photos and article links via Wikipedia (Wikimedia Commons).
+- Icons by Lucide.
