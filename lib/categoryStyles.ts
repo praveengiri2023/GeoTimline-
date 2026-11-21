@@ -1,60 +1,48 @@
-import {
-  FlaskConical,
-  Landmark,
-  Palette,
-  Swords,
-  type LucideIcon,
-} from 'lucide-react';
+import { FlaskConical, Landmark, Palette, Swords, type LucideIcon } from 'lucide-react';
 import type { Category } from '@/types/event';
+
+/**
+ * Every category has a colour AND a shape, so the categories stay
+ * distinguishable for colour-blind visitors and in greyscale print.
+ * Colours are muted inks that pass WCAG AA (4.5:1) as text on the paper
+ * background; see docs/DESIGN.md and scripts/contrast.mjs.
+ */
+export type CategoryShape = 'square' | 'circle' | 'triangle' | 'diamond';
 
 export interface CategoryStyle {
   label: string;
+  /** Line icon, used where there is room for a picture (photo placeholder) */
   Icon: LucideIcon;
-  /** Friendly picture used on markers, pills and lists */
-  emoji: string;
-  /** Main colour of the category */
+  shape: CategoryShape;
+  /** Ink colour of the category (keep in sync with --color-cat-* in globals.css) */
   color: string;
-  /** Static badge classes (full class names so Tailwind can detect them) */
-  badge: string;
-  /** Filter pill classes when the category is active */
-  pillActive: string;
+  /** Tailwind text class with the same colour */
+  text: string;
 }
 
 export const CATEGORY_STYLES: Record<Category, CategoryStyle> = {
-  war: {
-    label: 'War',
-    emoji: '🛡️',
-    color: '#ef4444',
-    Icon: Swords,
-    badge: 'border-red-400/40 bg-red-500/15 text-red-300',
-    pillActive:
-      'border-red-400/70 bg-red-500/20 text-red-200',
-  },
-  science: {
-    label: 'Science',
-    emoji: '🔬',
-    color: '#06b6d4',
-    Icon: FlaskConical,
-    badge: 'border-cyan-400/40 bg-cyan-500/15 text-cyan-300',
-    pillActive:
-      'border-cyan-400/70 bg-cyan-500/20 text-cyan-200',
-  },
-  politics: {
-    label: 'Politics',
-    emoji: '🏛️',
-    color: '#f59e0b',
-    Icon: Landmark,
-    badge: 'border-amber-400/40 bg-amber-500/15 text-amber-300',
-    pillActive:
-      'border-amber-400/70 bg-amber-500/20 text-amber-200',
-  },
-  culture: {
-    label: 'Culture',
-    emoji: '🎭',
-    color: '#a855f7',
-    Icon: Palette,
-    badge: 'border-purple-400/40 bg-purple-500/15 text-purple-300',
-    pillActive:
-      'border-purple-400/70 bg-purple-500/20 text-purple-200',
-  },
+  war: { label: 'War', Icon: Swords, shape: 'square', color: '#9b3426', text: 'text-cat-war' },
+  science: { label: 'Science', Icon: FlaskConical, shape: 'circle', color: '#2c6473', text: 'text-cat-science' },
+  politics: { label: 'Politics', Icon: Landmark, shape: 'triangle', color: '#80541a', text: 'text-cat-politics' },
+  culture: { label: 'Culture', Icon: Palette, shape: 'diamond', color: '#6b4a86', text: 'text-cat-culture' },
 };
+
+/**
+ * SVG geometry of each shape in a 0..24 box. Areas are roughly equal so no
+ * category looks more important than another.
+ */
+export const SHAPE_SVG: Record<CategoryShape, string> = {
+  square: '<rect x="4.5" y="4.5" width="15" height="15" />',
+  circle: '<circle cx="12" cy="12" r="8.4" />',
+  triangle: '<path d="M12 2.8 21.4 19.6H2.6Z" />',
+  diamond: '<path d="M12 1.8 22.2 12 12 22.2 1.8 12Z" />',
+};
+
+/** Standalone SVG markup for a category mark (used in Leaflet marker HTML). */
+export function categoryMarkSvg(category: Category, size: number, stroke: string, strokeWidth: number): string {
+  const { shape, color } = CATEGORY_STYLES[category];
+  return (
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">` +
+    `<g fill="${color}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round">${SHAPE_SVG[shape]}</g></svg>`
+  );
+}
