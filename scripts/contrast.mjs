@@ -32,6 +32,9 @@ const PAIRS = [
   ['paper-raised', ['ink', 'accent'], 4.5, 'text on dark buttons'],
   ['warn', ['warn-soft', 'paper-raised'], 4.5, 'notice text'],
   ['ink', ['accent-soft'], 4.5, 'text on the saved-tour highlight'],
+  ['ok', ['ok-soft', 'paper', 'paper-raised'], 4.5, 'right-answer text'],
+  ['accent', ['accent-soft'], 4.5, 'wrong-answer text'],
+  ['star', SURFACES, 3, 'star icon (non-text, 1.4.11)'],
   ['rule-strong', SURFACES, 3, 'control borders (non-text, 1.4.11)'],
   // The ring is drawn 2px outside the control, so it sits on the surface around it.
   ['focus', SURFACES, 3, 'focus ring (non-text, 1.4.11)'],

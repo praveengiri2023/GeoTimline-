@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Film, Pause, Play, Settings, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
+import { Film, Pause, Play, Settings, Shuffle, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react';
 import TourDetails from '@/components/UI/TourDetails';
 import VoiceSettings from '@/components/UI/VoiceSettings';
 import { narrationParts, spokenLanguage, storyIn, titleIn } from '@/lib/narration';
@@ -157,6 +157,17 @@ export default function StoryMode({ events }: StoryModeProps) {
     startTour([...events]); // runs inside the click, which browsers require before speech
   };
 
+  // Opens a random event on the map, preferring ones the child has not seen yet.
+  const surprise = () => {
+    const state = useTimelineStore.getState();
+    const unseen = events.filter((e) => !state.explored.includes(e.id) && e.id !== state.selectedEvent?.id);
+    const choices = unseen.length > 0 ? unseen : events.filter((e) => e.id !== state.selectedEvent?.id);
+    const pick = choices[Math.floor(Math.random() * choices.length)] ?? events[0];
+    if (!pick) return;
+    state.setIsPlaying(false);
+    state.setSelectedEvent(pick);
+  };
+
   const estimateMs = useMemo(() => {
     if (!current || !useVoice) return MIN_STEP_MS;
     const words = narrationParts(current, language).join(' ').split(/\s+/).length;
@@ -280,23 +291,36 @@ export default function StoryMode({ events }: StoryModeProps) {
               </div>
             </motion.section>
           ) : (
-            <motion.button
+            <motion.div
               key="tour-button"
-              type="button"
-              onClick={handleStart}
-              disabled={events.length === 0}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-md border border-ink bg-ink px-4 text-sm font-semibold text-paper-raised shadow-panel transition-colors duration-150 hover:bg-ink/90 disabled:cursor-not-allowed disabled:border-rule-strong disabled:bg-paper-sunk disabled:text-ink-faint"
+              className="pointer-events-auto flex flex-wrap items-center justify-center gap-2"
             >
-              <Film className="h-4 w-4" aria-hidden="true" />
-              Cinematic Tour
-              <span className="tnum font-normal opacity-80">
-                · {events.length} {events.length === 1 ? 'stop' : 'stops'}
-              </span>
-            </motion.button>
+              <button
+                type="button"
+                onClick={surprise}
+                disabled={events.length === 0}
+                className="flex min-h-11 items-center gap-2 rounded-md border-2 border-ink bg-paper-raised px-4 text-sm font-semibold text-ink shadow-panel transition-colors duration-150 hover:bg-paper-sunk disabled:cursor-not-allowed disabled:border-rule-strong disabled:text-ink-faint"
+              >
+                <Shuffle className="h-4 w-4" aria-hidden="true" />
+                Surprise me!
+              </button>
+              <button
+                type="button"
+                onClick={handleStart}
+                disabled={events.length === 0}
+                className="flex min-h-11 items-center gap-2 rounded-md border border-ink bg-ink px-4 text-sm font-semibold text-paper-raised shadow-panel transition-colors duration-150 hover:bg-ink/90 disabled:cursor-not-allowed disabled:border-rule-strong disabled:bg-paper-sunk disabled:text-ink-faint"
+              >
+                <Film className="h-4 w-4" aria-hidden="true" />
+                Cinematic Tour
+                <span className="tnum hidden font-normal opacity-80 sm:inline">
+                  · {events.length} {events.length === 1 ? 'stop' : 'stops'}
+                </span>
+              </button>
+            </motion.div>
           )}
         </AnimatePresence>
       </div>

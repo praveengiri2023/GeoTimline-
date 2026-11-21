@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Settings, Square, Volume2, X } from 'lucide-react';
 import CategoryMark from '@/components/UI/CategoryMark';
 import EventPhoto from '@/components/UI/EventPhoto';
+import QuizCard from '@/components/UI/QuizCard';
 import VoiceSettings from '@/components/UI/VoiceSettings';
 import { boundaryForEvent, type BoundaryData } from '@/lib/boundaries';
 import { CATEGORY_STYLES } from '@/lib/categoryStyles';
@@ -91,14 +92,16 @@ function StoryCard({ event }: { event: HistoricalEvent }) {
               type="button"
               onClick={toggle}
               aria-pressed={speaking}
-              className="flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-ink underline decoration-rule-strong underline-offset-4 hover:decoration-ink md:min-h-8"
+              className={`flex min-h-11 items-center gap-2 rounded-md border-2 px-3.5 text-sm font-semibold transition-colors duration-150 ${
+                speaking ? 'border-ink bg-ink text-paper-raised' : 'border-ink bg-paper-raised text-ink hover:bg-ink hover:text-paper-raised'
+              }`}
             >
               {speaking ? (
-                <Square className="h-3.5 w-3.5" aria-hidden="true" />
+                <Square className="h-4 w-4" aria-hidden="true" />
               ) : (
-                <Volume2 className="h-4 w-4" aria-hidden="true" />
+                <Volume2 className="h-5 w-5" aria-hidden="true" />
               )}
-              {speaking ? 'Stop reading' : 'Read aloud'}
+              {speaking ? 'Stop' : 'Listen to the story'}
             </button>
             <button
               type="button"
@@ -228,6 +231,8 @@ export default function EventDrawer({ events, boundaries, onSelectEvent }: Event
             </header>
 
             <StoryCard event={selectedEvent} />
+
+            <QuizCard event={selectedEvent} pool={events} />
 
             <EventPhoto event={selectedEvent} />
 

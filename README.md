@@ -11,6 +11,8 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS, Leaflet, Framer Motio
 - **Real world map** with four free, key-free basemaps: Colourful (Esri topographic), Street (OpenStreetMap), Satellite (Esri imagery) and Dark (OpenStreetMap recolored). Smooth camera transitions.
 - **State outline highlight:** clicking any event (marker, list, arrows or tour) flies the camera to the state, province or district where it happened and draws its dashed, coloured outline with a name label. Outlines come from Natural Earth (public domain) and are present-day boundaries, simplified, for orientation only.
 - **Built for kids:** clear shaped markers (■ war, ● science, ▲ politics, ◆ culture), a short "Story time" for every event written in simple words, a **Read aloud** button, a welcome guide, earlier/later event buttons, and one-tap year windows such as "Freedom struggle".
+- **Learn by playing:** every event has a **Quick quiz** ("In which year did this happen?" or "Where did this happen?", in English or Hindi) with big answer buttons. A wrong answer is crossed out so the child can try again, without giving the answer away; a right answer on the first try earns a **star**. The star count is shown in the top bar. The Events list shows **"You explored 5 of 34"** with a progress bar, marks opened events as **Seen**, and celebrates when every event on the map has been explored. **Surprise me!** opens a random event the child has not seen yet, and **Help** reopens the welcome guide. Progress is saved in the browser (`geotimeline.progress.v1`).
+- **Simple controls:** the top bar shows only Tours, India focus and the event types; the size filter (Big / Small events) and Part of the world sit under **More**.
 - **Year range filter:** a two-handle slider sets both a lower and an upper year limit (default 1900 to 1947). Play grows the window forward one year every 800 ms.
 - **Cinematic Tour of everything on the map:** it visits every event currently shown, in order of year, with or without filters (try India focus + Major for a short tour, or no filters at all for all 133). It reads **only the event title and its description**, in **English or Hindi**, with one short pause between them. A **Pause / Resume** button stops the voice and the timer at any moment (the camera stays on the current event; **Resume** replays that stop from its beginning), previous/next buttons let you skip (also while paused), and a Voice on/off and a settings button (language, voice, speed) sit in the tour panel. A **photo and documentation panel** (Wikipedia photo, story, date, place and the full description) appears in the right-hand corner during the tour.
 - **Major / Minor filter:** show only major events, only minor events, or both, in the top bar (also `?importance=major|minor` in the API).
@@ -140,6 +142,7 @@ components/
     EventDrawer.tsx         Side drawer / mobile bottom sheet, Wikipedia photo
     StoryMode.tsx           Cinematic auto-tour
     CategoryMark.tsx        Category shape (square, circle, triangle, diamond)
+    QuizCard.tsx            Quick quiz under each story; earns stars
     CustomTours.tsx         Tours drop-down and the tour builder pop-up
 db/
   events.seed.json          Source data (133 events, 1900-1999, English and Hindi texts)
@@ -151,6 +154,8 @@ lib/
   safeUrls.ts               Checks for Wikipedia photo and article URLs
   categoryStyles.ts         Category colours, shapes and icons
   customTours.ts            Custom-tour type and browser storage
+  quiz.ts                   One quiz question per event (year or place), stable per event
+  progress.ts               Explored events and quiz stars, saved in the browser
 tests/                      Vitest unit tests (npm test)
 .github/                    CI workflow and Dependabot
 scripts/
@@ -239,7 +244,7 @@ Do not commit secrets: `.gitignore` excludes every `.env*` file.
 - 133 curated events: a representative sample, not a complete history. "India-related" includes events abroad that involve India or Indians (for example the 1983 World Cup final at Lord's, the Komagata Maru incident, and Ramanujan's years at Cambridge). Events from before independence that are now in Pakistan or Bangladesh (such as Lahore and Dhaka) are included because they belong to the history of undivided India.
 - The Apollo 11 marker is at Kennedy Space Center (launch site) and the WWII marker is the approximate USS Missouri anchorage in Tokyo Bay.
 - Outlines show **present-day** state or province boundaries (simplified Natural Earth data). Borders at the time may have differed, disputed regions follow the dataset's depiction, and the map is not an official political map.
-- Custom tours are stored in the visitor's browser only: they are not shared between devices or browsers, and clearing the browser data deletes them.
+- Custom tours, stars and explored events are stored in the visitor's browser only: they are not shared between devices or browsers, and clearing the browser data deletes them.
 - Voice uses the visitor's browser voices: the best ones (Edge "Natural", Google, Apple Premium) sound near-professional, basic system voices sound more robotic. A studio-quality voice that sounds identical everywhere would need pre-recorded audio or a paid text-to-speech service.
 - Event photos come from Wikipedia at runtime and need an internet connection; a placeholder is shown otherwise. Wikipedia images carry their own licenses, which is why every drawer links to the article.
 - Basemap tiles need an internet connection.

@@ -38,6 +38,9 @@ export default function Page() {
   const setIsPlaying = useTimelineStore((s) => s.setIsPlaying);
   const stopTour = useTimelineStore((s) => s.stopTour);
 
+  // Saved explorer progress (events seen, quiz stars) is read once the page is in the browser.
+  useEffect(() => useTimelineStore.getState().hydrateProgress(), []);
+
   useEffect(() => {
     const controller = new AbortController();
     loadEvents(controller.signal).then((result) => {

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { MAX_TOURS, loadCustomTours, saveCustomTours, type CustomTour } from '@/lib/customTours';
+import { loadProgress, saveProgress } from '@/lib/progress';
 import { loadVoicePrefs, saveVoicePrefs, type Lang } from '@/lib/speech';
 import type { HistoricalEvent } from '@/types/event';
 
@@ -49,6 +50,10 @@ interface TimelineState {
   dockCompact: boolean;
   /** Welcome card for first-time visitors */
   showWelcome: boolean;
+  /** Ids of events the visitor has opened (drawer or tour), saved in this browser */
+  explored: string[];
+  /** Ids of events whose quiz was answered correctly: one star each */
+  stars: string[];
 
   setYearFrom: (year: number) => void;
   setYearTo: (year: number) => void;
@@ -76,6 +81,10 @@ interface TimelineState {
   setVoiceRate: (rate: number) => void;
   setDockCompact: (compact: boolean) => void;
   dismissWelcome: () => void;
+  openWelcome: () => void;
+  hydrateProgress: () => void;
+  addStar: (id: string) => void;
+  resetProgress: () => void;
 }
 
 const clampYear = (year: number): number =>
@@ -106,6 +115,8 @@ export const useTimelineStore = create<TimelineState>((set) => ({
   voiceRate: initialVoice.rate,
   dockCompact: true,
   showWelcome: true,
+  explored: [],
+  stars: [],
 
   // The lower limit can never pass the upper limit, and vice versa.
   setYearFrom: (year) =>
@@ -128,7 +139,9 @@ export const useTimelineStore = create<TimelineState>((set) => ({
   setImportance: (importance) => set({ importance }),
   setSearchQuery: (query) => set({ searchQuery: query }),
   setIndiaOnly: (indiaOnly) => set({ indiaOnly }),
-  setSelectedEvent: (event) => set({ selectedEvent: event }),
+  // Opening an event also counts it as explored.
+  setSelectedEvent: (event) =>
+    set((state) => ({ selectedEvent: event, ...withExplored(state, event?.id ?? null) })),
   togglePlay: () => set((state) => ({ isPlaying: !state.isPlaying })),
   setIsPlaying: (playing) => set({ isPlaying: playing }),
 
@@ -149,7 +162,7 @@ export const useTimelineStore = create<TimelineState>((set) => ({
     }),
   stopTour: () =>
     set({ isTourActive: false, tourEventId: null, tourEvents: [], tourStep: 0, tourName: null, tourPaused: false }),
-  setTourEventId: (id) => set({ tourEventId: id }),
+  setTourEventId: (id) => set((state) => ({ tourEventId: id, ...withExplored(state, id) })),
   setTourStep: (step) => set({ tourStep: step }),
   setTourPaused: (paused) => set({ tourPaused: paused }),
 
@@ -189,4 +202,28 @@ export const useTimelineStore = create<TimelineState>((set) => ({
     }),
   setDockCompact: (compact) => set({ dockCompact: compact }),
   dismissWelcome: () => set({ showWelcome: false }),
+  openWelcome: () => set({ showWelcome: true }),
+
+  // Progress is read once the page has loaded so the server and first client render match.
+  hydrateProgress: () => set(loadProgress()),
+  addStar: (id) =>
+    set((state) => {
+      if (state.stars.includes(id)) return {};
+      const stars = [...state.stars, id];
+      saveProgress({ explored: state.explored, stars });
+      return { stars };
+    }),
+  resetProgress: () =>
+    set(() => {
+      saveProgress({ explored: [], stars: [] });
+      return { explored: [], stars: [] };
+    }),
 }));
+
+/** Adds an event to the explored list (and saves it) the first time it is opened. */
+function withExplored(state: TimelineState, id: string | null): Partial<TimelineState> {
+  if (!id || state.explored.includes(id)) return {};
+  const explored = [...state.explored, id];
+  saveProgress({ explored, stars: state.stars });
+  return { explored };
+}

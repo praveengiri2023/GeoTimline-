@@ -5,7 +5,8 @@ import { useTimelineStore } from '@/store/useTimelineStore';
 
 const STEPS: ReadonlyArray<{ title: string; text: string }> = [
   { title: 'Pick the years', text: 'Drag the two handles on the timeline at the bottom to choose which years to explore.' },
-  { title: 'Tap a marker', text: 'Tap any shape on the map to hear its story and see where it happened.' },
+  { title: 'Tap a marker', text: 'Tap any shape on the map, or press Surprise me!, to hear a story and see where it happened.' },
+  { title: 'Win stars', text: 'Answer the quick quiz under each story. Get it right on the first try to earn a star.' },
   { title: 'Take the tour', text: "Press Cinematic Tour for a spoken trip through India's history." },
 ];
 

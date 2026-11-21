@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronDown, X } from 'lucide-react';
+import { ChevronDown, CircleCheck, PartyPopper, X } from 'lucide-react';
 import CategoryMark from '@/components/UI/CategoryMark';
 import { CATEGORY_STYLES } from '@/lib/categoryStyles';
 import { useTimelineStore } from '@/store/useTimelineStore';
@@ -34,6 +34,7 @@ export default function EventList({ events, onSelectEvent }: EventListProps) {
   const searchQuery = useTimelineStore((s) => s.searchQuery);
   const setSearchQuery = useTimelineStore((s) => s.setSearchQuery);
   const isTourActive = useTimelineStore((s) => s.isTourActive);
+  const exploredIds = useTimelineStore((s) => s.explored);
 
   const isDesktop = useSyncExternalStore(
     subscribeToDesktop,
@@ -53,6 +54,10 @@ export default function EventList({ events, onSelectEvent }: EventListProps) {
     () => [...events].sort((a, b) => b.year - a.year || a.title.localeCompare(b.title)),
     [events]
   );
+
+  const explored = useMemo(() => new Set(exploredIds), [exploredIds]);
+  const seen = sorted.filter((e) => explored.has(e.id)).length;
+  const allSeen = sorted.length > 0 && seen === sorted.length;
 
   const activeRowRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -85,11 +90,26 @@ export default function EventList({ events, onSelectEvent }: EventListProps) {
           aria-expanded={open}
           className="flex min-h-11 w-full items-center justify-between gap-2 px-4 py-2.5 text-left hover:bg-paper-sunk/60"
         >
-          <span className="flex items-baseline gap-2">
-            <span className="font-serif text-lg font-semibold text-ink">Events</span>
-            <span className="tnum text-sm text-ink-muted">
-              {sorted.length} {sorted.length === 1 ? 'event' : 'events'}
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline gap-2">
+              <span className="font-serif text-lg font-semibold text-ink">Events</span>
+              <span className="tnum text-sm text-ink-muted">
+                {sorted.length} {sorted.length === 1 ? 'event' : 'events'}
+              </span>
             </span>
+            {sorted.length > 0 && (
+              <span className="mt-1 flex items-center gap-2">
+                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-paper-sunk" aria-hidden="true">
+                  <span
+                    className="block h-full rounded-full bg-ok transition-[width] duration-300"
+                    style={{ width: `${(seen / sorted.length) * 100}%` }}
+                  />
+                </span>
+                <span className="tnum shrink-0 text-xs font-semibold text-ok">
+                  You explored {seen} of {sorted.length}
+                </span>
+              </span>
+            )}
           </span>
           <ChevronDown
             className={`h-4 w-4 text-ink-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
@@ -134,6 +154,12 @@ export default function EventList({ events, onSelectEvent }: EventListProps) {
                 </div>
               </div>
 
+              {allSeen && (
+                <p className="flex items-center gap-2 border-t border-rule bg-ok-soft px-4 py-2.5 text-sm font-semibold text-ok">
+                  <PartyPopper className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  You explored every event here! Try new years or another type.
+                </p>
+              )}
               {sorted.length === 0 ? (
                 <p className="border-t border-rule px-4 py-3 text-sm text-ink-muted">
                   No events match these filters. Widen the years or clear a filter.
@@ -164,11 +190,15 @@ export default function EventList({ events, onSelectEvent }: EventListProps) {
                               <span className="truncate">
                                 {style.label} · {event.country}
                               </span>
-                              {event.isMajor && (
-                                <span className="ml-auto shrink-0 font-semibold text-ink" aria-label="Major event">
-                                  Major
-                                </span>
-                              )}
+                              <span className="ml-auto flex shrink-0 items-center gap-2">
+                                {event.isMajor && <span className="font-semibold text-ink">Big event</span>}
+                                {explored.has(event.id) && (
+                                  <span className="flex items-center gap-0.5 font-semibold text-ok">
+                                    <CircleCheck className="h-4 w-4" aria-hidden="true" />
+                                    Seen
+                                  </span>
+                                )}
+                              </span>
                             </span>
                           </span>
                         </button>

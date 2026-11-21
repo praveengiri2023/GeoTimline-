@@ -32,6 +32,10 @@
   --color-cat-science: #2c6473;
   --color-cat-politics: #80541a;
   --color-cat-culture: #6b4a86;
+  /* Quiz and rewards */
+  --color-ok: #2e6338;           /* right answer */
+  --color-ok-soft: #e4eedd;
+  --color-star: #a66b12;         /* stars (icon only) */
   /* Notices */
   --color-warn: #7a4b00;
   --color-warn-soft: #f6ead2;

@@ -27,6 +27,8 @@ All tokens live in the `@theme` block at the top of `app/globals.css`, so Tailwi
 | `accent` | `#8a2a1a` | Selected year range, tour progress, welcome step numbers, delete confirmation |
 | `accent-soft` | `#f1e2dc` | Brief highlight of a tour you just saved |
 | `focus` | `#1f4f9c` | Keyboard focus ring (2 px, offset 2 px) |
+| `ok` / `ok-soft` | `#2e6338` / `#e4eedd` | Right quiz answer, explored progress, "Seen" marks |
+| `star` | `#a66b12` | Star icons (icon only, 3:1 or more on every surface) |
 | `warn` / `warn-soft` | `#7a4b00` / `#f6ead2` | Notices (no Hindi voice, invalid tour) |
 
 ### Categories
@@ -71,6 +73,8 @@ Scale (rem): kicker 0.75 uppercase with 0.08 em tracking · meta 0.75 to 0.875 �
 - **Timeline bar**: a ruled line with decade ticks, half-decade ticks and decade labels (every other one on phones), the chosen range as a 4 px oxblood band, and serif year readouts. The handles are 12 px ink bars inside a 28 by 44 px hit area.
 - **Event drawer**: an editorial page with a kicker (category, year, region, *Major event*), serif headline, italic dek from the summary, place line, "Story time" with plain-text *Read aloud*, a photo figure with caption and "Photo: Wikipedia" credit, facts as a ruled definition list, and *Grown-up details* as a disclosure.
 - **Tour panel**: a paper card with the kicker, controls as plain icon or text buttons, the serif title and a 2 px progress line.
+- **Quick quiz**: a paper card under the story with three 48 px answer buttons (years in a row, places stacked). A wrong pick turns oxblood with a strike-through and an ✕, the right one turns green with a ✓, and the result is announced through `aria-live` as well as by colour and icon.
+- **Explorer progress**: a thin green bar and "You explored N of M" under the Events title, plus a "Seen" mark on each opened row.
 - **Basemap switcher**: a small paper card labelled "Map". Names have no emoji. On phones it uses two columns of 44 px rows.
 
 ## Motion
