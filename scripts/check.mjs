@@ -70,6 +70,14 @@ try {
 }
 
 try {
+  const quiz = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'quiz.json'), 'utf8'));
+  const n = Object.keys(quiz).length;
+  n >= seedCount ? ok(`public/data/quiz.json: questions for ${n} events`) : bad(`public/data/quiz.json has questions for only ${n} of ${seedCount} events`, 'add them in data/quiz/, then run: npm run db:seed');
+} catch (e) {
+  bad(`cannot read public/data/quiz.json (${e.message})`, 'run: npm run db:seed');
+}
+
+try {
   const b = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'boundaries.json'), 'utf8'));
   const mapped = Object.keys(b.events).length;
   mapped >= seedCount ? ok(`public/data/boundaries.json: ${Object.keys(b.regions).length} outlines for ${mapped} events`) : bad(`public/data/boundaries.json only covers ${mapped} of ${seedCount} events`, 'Use the latest geotimeline.zip');

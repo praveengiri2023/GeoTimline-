@@ -1,4 +1,5 @@
 import type { HistoricalEvent } from '../types/event';
+import type { BankQuestion } from './quizBank';
 import { CATEGORIES } from '../types/event';
 
 /**
@@ -11,7 +12,7 @@ import { CATEGORIES } from '../types/event';
  * The questions and the order of the answers depend only on the event id and
  * the language, so they stay the same while the child reads.
  */
-export type QuizKind = 'what' | 'year' | 'place' | 'first' | 'kind';
+export type QuizKind = 'fact' | 'what' | 'year' | 'place' | 'first' | 'kind';
 export type QuizLang = 'en' | 'hi';
 
 export interface QuizQuestion {
@@ -19,9 +20,11 @@ export interface QuizQuestion {
   prompt: string;
   choices: string[];
   answer: string;
+  /** "Did you know?" shown after the right answer (hand-written questions) */
+  why?: string;
 }
 
-const PROMPTS: Record<QuizLang, Record<QuizKind, string>> = {
+const PROMPTS: Record<QuizLang, Record<Exclude<QuizKind, 'fact'>, string>> = {
   en: {
     what: 'What happened?',
     year: 'In which year did this happen?',
@@ -138,6 +141,40 @@ function kindQuestion(event: HistoricalEvent, lang: QuizLang, random: () => numb
   const answer = labels[event.category];
   const wrong = pick(CATEGORIES.filter((c) => c !== event.category), 2, random).map((c) => labels[c]);
   return { kind: 'kind', prompt: PROMPTS[lang].kind, choices: shuffle([answer, ...wrong], random), answer };
+}
+
+/** The hand-written question for an event, with its answers in a stable shuffled order. */
+export function factQuestion(event: HistoricalEvent, entry: BankQuestion, lang: QuizLang): QuizQuestion {
+  const random = rng(hash(`${event.id}:fact:${lang}`));
+  const answer = lang === 'hi' ? entry.aHi : entry.a;
+  const wrong = lang === 'hi' ? entry.wHi : entry.w;
+  return {
+    kind: 'fact',
+    prompt: lang === 'hi' ? entry.qHi : entry.q,
+    choices: shuffle([answer, ...wrong], random),
+    answer,
+    why: lang === 'hi' ? entry.whyHi : entry.why,
+  };
+}
+
+/**
+ * The quiz for an event. With a hand-written question: that question first
+ * (something that happened in the event), then "what happened?", then
+ * "which came first?" or "what kind of event?". Without one: what happened,
+ * when or where, and which came first or what kind.
+ */
+export function makeEventQuiz(
+  event: HistoricalEvent,
+  pool: HistoricalEvent[],
+  lang: QuizLang,
+  entry?: BankQuestion
+): QuizQuestion[] {
+  const generated = makeQuizSet(event, pool, lang);
+  if (!entry) return generated;
+  // Prefer questions about the event itself; "when/where" only fills a gap.
+  const preferred = generated.filter((q) => q.kind !== 'year' && q.kind !== 'place');
+  const rest = [...preferred, ...generated.filter((q) => !preferred.includes(q))];
+  return [factQuestion(event, entry, lang), ...rest].slice(0, 3);
 }
 
 /** Three questions: what happened, then when or where, then which came first or what kind. */

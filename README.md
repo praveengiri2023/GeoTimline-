@@ -11,7 +11,7 @@ Built with Next.js (App Router), TypeScript, Tailwind CSS, Leaflet, Framer Motio
 - **Real world map** with four free, key-free basemaps: Colourful (Esri topographic), Street (OpenStreetMap), Satellite (Esri imagery) and Dark (OpenStreetMap recolored). Smooth camera transitions.
 - **State outline highlight:** clicking any event (marker, list, arrows or tour) flies the camera to the state, province or district where it happened and draws its dashed, coloured outline with a name label. Outlines come from Natural Earth (public domain) and are present-day boundaries, simplified, for orientation only.
 - **Built for kids:** clear shaped markers (■ war, ● science, ▲ politics, ◆ culture), a short "Story time" for every event written in simple words, a **Read aloud** button, a welcome guide, earlier/later event buttons, and one-tap year windows such as "Freedom struggle".
-- **Learn by playing:** every event has a **Quick quiz** of three questions, in English or Hindi, with big answer buttons: *What happened?* (pick the right summary), *When* or *Where*, and *Which happened first?* or *What kind of event was this?*. Each right first answer earns a star. A wrong answer is crossed out so the child can try again, without giving the answer away; a right answer on the first try earns a **star**. The star count is shown in the top bar. The Events list shows **"You explored 5 of 34"** with a progress bar, marks opened events as **Seen**, and celebrates when every event on the map has been explored. **Surprise me!** opens a random event the child has not seen yet, and **Help** reopens the welcome guide. Progress is saved in the browser (`geotimeline.progress.v1`).
+- **Learn by playing:** every event has a **Quick quiz** of three questions, in English or Hindi, with big answer buttons. The first is a **hand-written question about something that happened in the event** (for example *What did Gandhi make at the end of the Salt March?* or *How did the villagers save their trees in the Chipko movement?*), followed by a **Did you know?** fact. Then come *What happened?* (pick the right summary) and *Which happened first?* or *What kind of event was this?*. Each right first answer earns a star. A wrong answer is crossed out so the child can try again, without giving the answer away; a right answer on the first try earns a **star**. The star count is shown in the top bar. The Events list shows **"You explored 5 of 34"** with a progress bar, marks opened events as **Seen**, and celebrates when every event on the map has been explored. **Surprise me!** opens a random event the child has not seen yet, and **Help** reopens the welcome guide. Progress is saved in the browser (`geotimeline.progress.v1`).
 - **Simple controls:** the top bar shows only Tours, India focus and the event types; the size filter (Big / Small events) and Part of the world sit under **More**.
 - **Year range filter:** a two-handle slider sets both a lower and an upper year limit (default 1900 to 1947). Play grows the window forward one year every 800 ms.
 - **Cinematic Tour of everything on the map:** it visits every event currently shown, in order of year, with or without filters (try India focus + Major for a short tour, or no filters at all for all 162). A soft chime marks each new stop, then the voice reads **the year, the title and the story** in **English or Hindi**, with short natural pauses (Hindi years are said as words, e.g. *उन्नीस सौ तीस*; if the device has no Hindi voice the story is read in English and the tour says so). On the map the current stop is **spotlighted**: everything outside its state is gently dimmed, the state gets a bold outline in the category colour with a coloured name chip, and the marker grows, ripples and carries a callout with the year and title. The tour card is colour-coded by category and has a **journey bar** (one coloured segment per stop; tap one to jump there). A **Pause / Resume** button stops the voice and the timer at any moment (the camera stays on the current event; **Resume** replays that stop from its beginning), previous/next buttons let you skip (also while paused), and a Voice on/off and a settings button (language, voice, speed) sit in the tour panel. A **photo and documentation panel** (Wikipedia photo, story, date, place and the full description) appears in the right-hand corner during the tour.
@@ -82,8 +82,9 @@ Indexes exist on `year`, `region` and `category`. The API loads the file into me
 ### Add or edit events
 
 1. Edit `db/events.seed.json` (follow an existing entry; `wikipediaTitle` is the English Wikipedia article name, and set `indiaRelated` to `true` for India-related events).
-2. Run `npm run db:seed`. It validates every record, rebuilds the database and regenerates `public/data/events.json`.
-3. Restart the dev server.
+2. Add a quiz question for the event in `data/quiz/` (any of the files): `id`, the question `q`, the right answer `a`, two wrong answers `w`, a short *Did you know?* fact `why`, and the same four in Hindi (`qHi`, `aHi`, `wHi`, `whyHi`). Base the question on the event's kid story, so the child can find the answer on the page.
+3. Run `npm run db:seed`. It validates every record and every quiz question, rebuilds the database and regenerates `public/data/events.json` and `public/data/quiz.json`.
+4. Restart the dev server.
 
 ### REST API
 
@@ -145,6 +146,8 @@ components/
     CategoryMark.tsx        Category shape (square, circle, triangle, diamond)
     QuizCard.tsx            Quick quiz under each story; earns stars
     CustomTours.tsx         Tours drop-down and the tour builder pop-up
+data/
+  quiz/                     Hand-written quiz questions, one per event (English and Hindi)
 db/
   events.seed.json          Source data (162 events, 1900-1999, English and Hindi texts)
   geotimeline.db            Generated SQLite database
@@ -167,6 +170,7 @@ types/
   event.ts                  Category, Region, HistoricalEvent
 public/data/
   events.json               Generated static fallback
+  quiz.json                 Generated quiz bank (loaded when a quiz opens)
   boundaries.json           Simplified state/province outlines (Natural Earth) for the highlight
 docs/
   DESIGN.md                 Design system: tokens, type, components, motion, accessibility

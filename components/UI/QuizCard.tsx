@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowRight, Check, PartyPopper, Star, X } from 'lucide-react';
-import { makeQuizSet, type QuizQuestion } from '@/lib/quiz';
+import { ArrowRight, Check, Lightbulb, PartyPopper, Star, X } from 'lucide-react';
+import { makeEventQuiz, type QuizQuestion } from '@/lib/quiz';
+import { useQuizBank } from '@/lib/quizBank';
 import { useTimelineStore } from '@/store/useTimelineStore';
 import type { HistoricalEvent } from '@/types/event';
 
@@ -15,6 +16,8 @@ const TEXT = {
     found: 'You got it! Answer on the first try to win a star.',
     wrong: 'Not quite. Try another answer!',
     next: 'Next question',
+    know: 'Did you know?',
+    loading: 'Getting your questions ready…',
     done: (stars: number, total: number) => `Quiz finished! You won ${stars} of ${total} stars here.`,
   },
   hi: {
@@ -25,6 +28,8 @@ const TEXT = {
     found: 'सही जवाब! पहली बार में सही जवाब देने पर सितारा मिलता है।',
     wrong: 'इस बार नहीं। दूसरा जवाब चुनें!',
     next: 'अगला सवाल',
+    know: 'क्या आप जानते हैं?',
+    loading: 'सवाल तैयार हो रहे हैं…',
     done: (stars: number, total: number) => `क्विज़ पूरा! यहाँ आपने ${total} में से ${stars} सितारे जीते।`,
   },
 } as const;
@@ -101,6 +106,15 @@ function Question({
         )}
         {feedback}
       </p>
+      {solved && question.why && (
+        <div className="mt-2 flex gap-2.5 rounded-md border border-star/40 bg-[#fbf3e3] p-3" lang={language}>
+          <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-star" aria-hidden="true" />
+          <p className="text-[15px] leading-snug text-ink">
+            <span className="font-semibold">{t.know} </span>
+            {question.why}
+          </p>
+        </div>
+      )}
     </>
   );
 }
@@ -114,14 +128,18 @@ export default function QuizCard({ event, pool }: { event: HistoricalEvent; pool
   const language = useTimelineStore((s) => s.language);
   const stars = useTimelineStore((s) => s.stars);
   const addStar = useTimelineStore((s) => s.addStar);
-  const questions = useMemo(() => makeQuizSet(event, pool, language), [event, pool, language]);
+  const bank = useQuizBank();
+  const questions = useMemo(
+    () => (bank ? makeEventQuiz(event, pool, language, bank[event.id]) : []),
+    [bank, event, pool, language]
+  );
   const [index, setIndex] = useState(0);
   const [solved, setSolved] = useState(false);
   const [won, setWon] = useState(0);
   const [hadStars] = useState(() => new Set(stars));
   const t = TEXT[language];
 
-  const finished = index >= questions.length;
+  const finished = questions.length > 0 && index >= questions.length;
   const question = questions[index];
 
   const onSolved = (firstTry: boolean) => {
@@ -149,7 +167,11 @@ export default function QuizCard({ event, pool }: { event: HistoricalEvent; pool
         </div>
       </div>
 
-      {finished ? (
+      {bank === null ? (
+        <p className="mt-2 text-sm text-ink-muted" lang={language}>
+          {t.loading}
+        </p>
+      ) : finished ? (
         <p className="mt-2 flex items-center gap-2 font-semibold text-ok" aria-live="polite" lang={language}>
           <PartyPopper className="h-5 w-5 shrink-0" aria-hidden="true" />
           {t.done(won, questions.length)}

@@ -93,3 +93,31 @@ const major = events.filter((e) => e.isMajor).length;
 const india = events.filter((e) => e.indiaRelated).length;
 console.log(`Seeded ${events.length} events (${major} major, ${india} India-related) -> db/geotimeline.db`);
 console.log('Wrote static fallback -> public/data/events.json');
+
+// Quiz bank: one hand-written question per event (data/quiz/*.json), checked
+// and merged into public/data/quiz.json, which the quiz loads on demand.
+const quizDir = path.join(root, 'data', 'quiz');
+const ids = new Set(events.map((e) => e.id));
+const bank = {};
+for (const file of fs.readdirSync(quizDir).filter((f) => f.endsWith('.json')).sort()) {
+  for (const item of JSON.parse(fs.readFileSync(path.join(quizDir, file), 'utf8'))) {
+    const where = `data/quiz/${file} ${item.id}`;
+    if (!ids.has(item.id)) throw new Error(`${where}: no event with this id`);
+    if (bank[item.id]) throw new Error(`${where}: question written twice`);
+    for (const k of ['q', 'a', 'why', 'qHi', 'aHi', 'whyHi']) {
+      if (typeof item[k] !== 'string' || item[k].trim() === '') throw new Error(`${where}: ${k} is missing`);
+    }
+    for (const [a, w] of [['a', 'w'], ['aHi', 'wHi']]) {
+      const options = [item[a], ...(item[w] ?? [])];
+      if (!Array.isArray(item[w]) || item[w].length !== 2 || new Set(options).size !== 3) {
+        throw new Error(`${where}: ${w} must hold two different wrong answers`);
+      }
+    }
+    const { id, ...question } = item;
+    bank[id] = question;
+  }
+}
+const quizPath = path.join(root, 'public', 'data', 'quiz.json');
+fs.writeFileSync(quizPath, JSON.stringify(bank) + '\n');
+const covered = Object.keys(bank).length;
+console.log(`Wrote quiz bank -> public/data/quiz.json (${covered} of ${events.length} events have a question)`);
