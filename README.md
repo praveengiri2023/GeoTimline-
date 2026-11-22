@@ -172,6 +172,7 @@ public/data/
   events.json               Generated static fallback
   quiz.json                 Generated quiz bank (loaded when a quiz opens)
   boundaries.json           Simplified state/province outlines (Natural Earth) for the highlight
+DEVELOPER_GUIDE.md          How to build GeoTimeline from scratch: phases, data rules, pitfalls
 docs/
   DESIGN.md                 Design system: tokens, type, components, motion, accessibility
   VIVA_PREPARATION.md       Examination defense notes
