@@ -19,9 +19,9 @@ import type { Feature } from 'geojson';
 import { boundaryForEvent, type BoundaryData, type EventBoundary } from '@/lib/boundaries';
 import { CATEGORY_STYLES, categoryMarkSvg } from '@/lib/categoryStyles';
 import { spokenLanguage, titleIn } from '@/lib/narration';
-import { spreadPoints } from '@/lib/spread';
+import { clusterSize, layoutMarkers } from '@/lib/cluster';
 import { useTimelineStore } from '@/store/useTimelineStore';
-import type { Category, HistoricalEvent } from '@/types/event';
+import { CATEGORIES, type Category, type HistoricalEvent } from '@/types/event';
 
 export interface LeafletMapInnerProps {
   events: HistoricalEvent[];
@@ -322,11 +322,81 @@ const EventMarker = memo(function EventMarker({ event, position, isSelected, tou
   );
 });
 
+/** Zoom from which events that share one spot are fanned out instead of grouped. */
+const FAN_ZOOM = 6;
+const MAX_ZOOM = 10;
+
+/** One numbered dot standing for several nearby events; its ring shows the mix of categories. */
+function clusterIcon(members: HistoricalEvent[]): L.DivIcon {
+  const n = members.length;
+  const size = clusterSize(n) * 2;
+  let start = 0;
+  const stops = CATEGORIES.map((c) => {
+    const share = (members.filter((e) => e.category === c).length / n) * 100;
+    const stop = share > 0 ? `${CATEGORY_STYLES[c].color} ${start}% ${start + share}%` : '';
+    start += share;
+    return stop;
+  }).filter(Boolean);
+  return L.divIcon({
+    className: 'geo-divicon',
+    html:
+      `<div class="geo-cluster" style="--size:${size}px;background:conic-gradient(${stops.join(',')})">` +
+      `<span class="geo-cluster-count">${n}</span></div>`,
+    iconSize: [size + 8, size + 8],
+    iconAnchor: [(size + 8) / 2, (size + 8) / 2],
+  });
+}
+
+const ClusterMarker = memo(function ClusterMarker({
+  members,
+  position,
+  splitsOnZoom,
+}: {
+  members: HistoricalEvent[];
+  position: [number, number];
+  splitsOnZoom: boolean;
+}) {
+  const map = useMap();
+  const icon = useMemo(() => clusterIcon(members), [members]);
+  const years = members.map((e) => e.year);
+  const from = Math.min(...years);
+  const to = Math.max(...years);
+  const eventHandlers = useMemo(
+    () => ({
+      // Tapping zooms in until the events separate (or fan out, if they share one spot).
+      click: () => {
+        const bounds = L.latLngBounds(members.map((e) => [e.lat, e.lng] as [number, number]));
+        if (splitsOnZoom) map.flyToBounds(bounds, { padding: [80, 80], maxZoom: MAX_ZOOM, duration: 0.8 });
+        else map.flyTo(bounds.getCenter(), Math.max(map.getZoom() + 2, FAN_ZOOM + 1), { duration: 0.8 });
+      },
+    }),
+    [map, members, splitsOnZoom]
+  );
+  return (
+    <Marker
+      position={position}
+      icon={icon}
+      eventHandlers={eventHandlers}
+      title={`${members.length} events, ${from}${to > from ? `–${to}` : ''}. Tap to zoom in.`}
+      keyboard
+      riseOnHover
+    >
+      <Tooltip direction="top" offset={[0, -clusterSize(members.length) - 4]} opacity={1}>
+        <span className="geo-popup-title">{members.length} events here</span>
+        <span className="geo-popup-meta">
+          {from}
+          {to > from ? `–${to}` : ''} · Tap to zoom in
+        </span>
+      </Tooltip>
+    </Marker>
+  );
+});
+
 /**
- * Draws every event. Events that happened in (almost) the same place, such as
- * the many in Delhi, would hide each other, so they are fanned out around the
- * real spot, with a thin line back to it and a dot marking the spot itself.
- * The layout is redone after every zoom, so markers never overlap.
+ * Draws the events. Zoomed out, nearby events become one numbered dot that
+ * splits as you zoom in; events that share one spot (such as the many in
+ * Delhi) fan out once you are zoomed in close, with thin lines and a dot at
+ * the real place. The open or touring event is always drawn on its own.
  */
 function SpreadMarkers({
   events,
@@ -353,28 +423,39 @@ function SpreadMarkers({
 
   const small = zoom < SMALL_MARKER_ZOOM;
   const layout = useMemo(() => {
-    const pixels = events.map((e) => {
+    const byId = new Map(events.map((e) => [e.id, e]));
+    const points = events.map((e) => {
       const p = map.project([e.lat, e.lng], zoom);
+      const f = map.project([e.lat, e.lng], MAX_ZOOM);
       const enlarged = e.id === selectedEventId;
-      return { id: e.id, x: p.x, y: p.y, r: enlarged ? (touring ? 26 : 20) : badgeRadius(e.isMajor, small) };
+      return { id: e.id, x: p.x, y: p.y, fx: f.x, fy: f.y, r: enlarged ? (touring ? 26 : 20) : badgeRadius(e.isMajor, small) };
     });
-    const spread = spreadPoints(pixels, small ? 20 : 30, small ? 26 : 40);
-    const positions = new Map<string, [number, number]>();
+    const items = layoutMarkers(points, { zoom, maxZoom: MAX_ZOOM, fanZoom: FAN_ZOOM, pinnedId: selectedEventId });
+    const toLatLng = (x: number, y: number): [number, number] => {
+      const ll = map.unproject([x, y], zoom);
+      return [ll.lat, ll.lng];
+    };
+    const singles: Array<{ event: HistoricalEvent; position: [number, number] }> = [];
+    const clusters: Array<{ key: string; members: HistoricalEvent[]; position: [number, number]; splitsOnZoom: boolean }> = [];
     const legs: Array<[[number, number], [number, number]]> = [];
     const hubs = new Map<string, [number, number]>();
-    for (const e of events) {
-      const s = spread.get(e.id);
-      if (!s || !s.moved) {
-        positions.set(e.id, [e.lat, e.lng]);
-        continue;
+    for (const it of items) {
+      if (it.type === 'cluster') {
+        const members = it.ids.map((id) => byId.get(id)!);
+        clusters.push({ key: it.ids.join('|'), members, position: toLatLng(it.x, it.y), splitsOnZoom: it.splitsOnZoom });
+      } else if (it.type === 'single') {
+        const e = byId.get(it.id)!;
+        singles.push({ event: e, position: [e.lat, e.lng] });
+      } else {
+        const e = byId.get(it.id)!;
+        const at = toLatLng(it.x, it.y);
+        const home = toLatLng(it.homeX, it.homeY);
+        singles.push({ event: e, position: at });
+        legs.push([home, at]);
+        hubs.set(`${Math.round(it.homeX)},${Math.round(it.homeY)}`, home);
       }
-      const at = map.unproject([s.x, s.y], zoom);
-      const hub = map.unproject([s.cx, s.cy], zoom);
-      positions.set(e.id, [at.lat, at.lng]);
-      legs.push([[hub.lat, hub.lng], [at.lat, at.lng]]);
-      hubs.set(`${Math.round(s.cx)},${Math.round(s.cy)}`, [hub.lat, hub.lng]);
     }
-    return { positions, legs, hubs: [...hubs.values()] };
+    return { singles, clusters, legs, hubs: [...hubs.values()] };
   }, [events, zoom, map, small, selectedEventId, touring]);
 
   return (
@@ -393,11 +474,14 @@ function SpreadMarkers({
           pathOptions={{ color: '#ffffff', weight: 2, fillColor: '#1c1915', fillOpacity: 1, interactive: false }}
         />
       ))}
-      {events.map((event) => (
+      {layout.clusters.map((c) => (
+        <ClusterMarker key={c.key} members={c.members} position={c.position} splitsOnZoom={c.splitsOnZoom} />
+      ))}
+      {layout.singles.map(({ event, position }) => (
         <EventMarker
           key={event.id}
           event={event}
-          position={layout.positions.get(event.id) ?? [event.lat, event.lng]}
+          position={position}
           isSelected={event.id === selectedEventId}
           touring={touring && event.id === selectedEventId}
           calloutTitle={event.id === selectedEventId ? titleIn(event, spokenLanguage(event, language)) : event.title}
