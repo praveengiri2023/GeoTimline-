@@ -1,22 +1,24 @@
-node_modules
-.next
-out
-next-env.d.ts
+# dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
 *.tsbuildinfo
-.env*
-.vercel
-.DS_Store
+next-env.d.ts
+
+# environment files (never commit secrets)
 .env
 .env.*
 !.env.example
 
-node_modules/
-venv/
-__pycache__/
+# hosting
+.vercel
 
+# editors and OS
 .idea/
 .vscode/
-
 .DS_Store
 
+# logs
 *.log

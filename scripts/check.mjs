@@ -31,9 +31,9 @@ try {
   const seed = JSON.parse(fs.readFileSync(seedPath, 'utf8'));
   seedCount = seed.length;
   seedIndia = seed.filter((e) => e.indiaRelated === true).length;
-  seedIndia > 0 ? ok(`db/events.seed.json: ${seedCount} events, ${seedIndia} India-related`) : bad('db/events.seed.json has no India-related events', 'Use the latest geotimeline.zip');
+  seedIndia > 0 ? ok(`db/events.seed.json: ${seedCount} events, ${seedIndia} India-related`) : bad('db/events.seed.json has no India-related events', 'restore the file: git checkout -- <path>');
 } catch (e) {
-  bad(`cannot read db/events.seed.json (${e.message})`, 'Use the latest geotimeline.zip');
+  bad(`cannot read db/events.seed.json (${e.message})`, 'restore the file: git checkout -- <path>');
 }
 
 const dbPath = path.join(root, 'db', 'geotimeline.db');
@@ -80,18 +80,13 @@ try {
 try {
   const b = JSON.parse(fs.readFileSync(path.join(root, 'public', 'data', 'boundaries.json'), 'utf8'));
   const mapped = Object.keys(b.events).length;
-  mapped >= seedCount ? ok(`public/data/boundaries.json: ${Object.keys(b.regions).length} outlines for ${mapped} events`) : bad(`public/data/boundaries.json only covers ${mapped} of ${seedCount} events`, 'Use the latest geotimeline.zip');
+  mapped >= seedCount ? ok(`public/data/boundaries.json: ${Object.keys(b.regions).length} outlines for ${mapped} events`) : bad(`public/data/boundaries.json only covers ${mapped} of ${seedCount} events`, 'restore the file: git checkout -- <path>');
 } catch (e) {
-  bad(`cannot read public/data/boundaries.json (${e.message})`, 'Use the latest geotimeline.zip');
+  bad(`cannot read public/data/boundaries.json (${e.message})`, 'restore the file: git checkout -- <path>');
 }
 
 for (const f of ['lib/db.ts', 'lib/data.ts', 'lib/speech.ts', 'lib/boundaries.ts', 'app/api/events/route.ts']) {
-  fs.existsSync(path.join(root, f)) ? ok(f) : bad(`${f} is missing`, 'Use the latest geotimeline.zip');
+  fs.existsSync(path.join(root, f)) ? ok(f) : bad(`${f} is missing`, 'restore the file: git checkout -- <path>');
 }
-const dbSource = fs.existsSync(path.join(root, 'lib/db.ts')) ? fs.readFileSync(path.join(root, 'lib/db.ts'), 'utf8') : '';
-if (dbSource.includes('better-sqlite3')) bad('lib/db.ts is an old version (uses better-sqlite3)', 'Replace it with lib/db.ts from the latest zip');
-else if (dbSource.includes('india_related')) ok('lib/db.ts is the current version');
-else if (dbSource) bad('lib/db.ts is outdated (no india_related support)', 'Replace it with lib/db.ts from the latest zip');
-
 console.log(failed ? '\nProblems found. Fix the items marked FAIL, delete the .next folder, then restart the server.' : '\nAll good. If the app still shows an error, delete the .next folder and restart.');
 process.exit(failed ? 1 : 0);

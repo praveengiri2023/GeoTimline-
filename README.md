@@ -172,10 +172,8 @@ public/data/
   events.json               Generated static fallback
   quiz.json                 Generated quiz bank (loaded when a quiz opens)
   boundaries.json           Simplified state/province outlines (Natural Earth) for the highlight
-DEVELOPER_GUIDE.md          How to build GeoTimeline from scratch: phases, data rules, pitfalls
 docs/
   DESIGN.md                 Design system: tokens, type, components, motion, accessibility
-  VIVA_PREPARATION.md       Examination defense notes
 ```
 
 ## Local Setup
@@ -254,6 +252,11 @@ Do not commit secrets: `.gitignore` excludes every `.env*` file.
 - Voice uses the visitor's browser voices: the best ones (Edge "Natural", Google, Apple Premium) sound near-professional, basic system voices sound more robotic. A studio-quality voice that sounds identical everywhere would need pre-recorded audio or a paid text-to-speech service.
 - Event photos come from Wikipedia at runtime and need an internet connection; a placeholder is shown otherwise. Wikipedia images carry their own licenses, which is why every drawer links to the article.
 - Basemap tiles need an internet connection.
+
+## License
+
+Released under the [MIT License](LICENSE). Map tiles, Wikipedia content and the
+Natural Earth boundary data keep their own licenses: see Credits below.
 
 ## Credits
 
