@@ -6,3 +6,17 @@ next-env.d.ts
 .env*
 .vercel
 .DS_Store
+.env
+.env.*
+!.env.example
+
+node_modules/
+venv/
+__pycache__/
+
+.idea/
+.vscode/
+
+.DS_Store
+
+*.log
